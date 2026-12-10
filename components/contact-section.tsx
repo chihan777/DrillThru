@@ -88,10 +88,12 @@ export async function ContactSection() {
                   <span>{settings.businessHoursWeekday}</span>
                   <span>{settings.businessHoursWeekdayTime}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>{settings.businessHoursWeekend}</span>
-                  <span>{settings.businessHoursWeekendTime}</span>
-                </div>
+                {(settings.businessHoursWeekend?.trim() || settings.businessHoursWeekendTime?.trim()) && (
+                  <div className="flex justify-between">
+                    <span>{settings.businessHoursWeekend}</span>
+                    <span>{settings.businessHoursWeekendTime}</span>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -1,7 +1,5 @@
-"use client"
-
-import { motion, useInView } from "framer-motion"
-import { useRef } from "react"
+// Server component (no "use client"): cards fade in via the CSS `.reveal` class,
+// so this section ships no JavaScript.
 import { ArrowUpRight } from "lucide-react"
 
 type Project = { id: number; title: string; category: string; description: string; image: string | null; link: string | null; color: string; order: number }
@@ -29,8 +27,6 @@ function normalizeHref(link: string) {
 }
 
 export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
-  const isInView = useInView(ref, { once: true, margin: "-100px" })
   const s = { ...DEFAULT_SETTINGS, ...dbSettings }
 
   if (projects.length === 0) return null
@@ -40,14 +36,9 @@ export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
       {/* Background Elements */}
       <div className="pointer-events-none absolute top-0 left-1/4 h-[500px] w-[500px] rounded-full bg-[#84cc16]/5 blur-[150px]" />
 
-      <div ref={ref} className="relative mx-auto max-w-7xl px-5 sm:px-6">
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-6">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="mb-12 text-center sm:mb-16"
-        >
+        <div className="reveal mb-12 text-center sm:mb-16">
           <span className="mb-4 inline-block text-xs font-medium uppercase tracking-wider text-[#84cc16] sm:text-sm">
             Our Work
           </span>
@@ -58,7 +49,7 @@ export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
           <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm text-muted-foreground sm:text-base">
             {s.workSubtitle}
           </p>
-        </motion.div>
+        </div>
 
         {/* Projects Grid */}
         <div className="grid gap-5 sm:gap-6 md:grid-cols-2 xl:gap-8">
@@ -75,6 +66,7 @@ export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
                       src={imageSrc}
                       alt={project.title}
                       loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover object-top brightness-[0.97] transition-all duration-500 ease-out group-hover:scale-[1.06] group-hover:brightness-100"
                     />
                   ) : (
@@ -124,12 +116,7 @@ export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
               "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_10px_30px_-15px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#84cc16]/40 hover:shadow-[0_1px_0_0_rgba(132,204,22,0.15)_inset,0_25px_55px_-20px_rgba(132,204,22,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#84cc16]/60"
 
             return (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 40 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ duration: 0.5, delay: Math.min(index, 4) * 0.12 }}
-              >
+              <div key={project.id} className="reveal">
                 {hasLink ? (
                   <a
                     href={normalizeHref(project.link!)}
@@ -143,7 +130,7 @@ export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
                 ) : (
                   <div className={cardClass}>{CardInner}</div>
                 )}
-              </motion.div>
+              </div>
             )
           })}
         </div>

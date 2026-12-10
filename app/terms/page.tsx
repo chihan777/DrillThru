@@ -1,21 +1,31 @@
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
+import { getSiteSettings } from "@/app/actions/settings"
+import { Footer } from "@/components/footer"
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo"
+
+export const revalidate = 86400 // picks up address/email changes from site settings
 
 export const metadata: Metadata = {
-  title: "Terms of Service | DrillThru",
+  title: "Terms of Service",
   description: "Read the terms and conditions governing the use of DrillThru's website and services.",
   alternates: {
-    canonical: "https://www.drillthru.tech/terms",
+    canonical: `${SITE_URL}/terms`,
   },
   openGraph: {
     title: "Terms of Service | DrillThru",
     description: "Read the terms and conditions governing the use of DrillThru's website and services.",
-    url: "https://www.drillthru.tech/terms",
+    url: `${SITE_URL}/terms`,
+    images: [DEFAULT_OG_IMAGE],
   },
 }
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const settings = await getSiteSettings()
+  const location = [settings.contactLocationLine1, settings.contactLocationLine2].filter(Boolean).join(", ")
+  const email = settings.contactEmail || "hello@drillthru.tech"
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -23,13 +33,13 @@ export default function TermsPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link
             href="/"
-            className="group flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
+            className="group -my-2 flex items-center gap-2 py-2 text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
             <span className="text-sm">Back to Home</span>
           </Link>
           <Link href="/" className="flex items-center gap-2">
-            <img src="/icon.jpeg" alt="DrillThru" className="h-8 w-8 rounded-lg object-cover" />
+            <img src="/logo-96.webp" width={96} height={96} alt="" className="h-8 w-8 rounded-lg object-cover" />
             <span className="text-lg font-bold tracking-tight">DrillThru</span>
           </Link>
         </div>
@@ -62,7 +72,7 @@ export default function TermsPage() {
           <section>
             <h2 className="mb-3 text-xl font-semibold text-foreground">1. About DrillThru</h2>
             <p>
-              DrillThru is a digital agency based in Kathmandu, Nepal, providing web design, web development, SEO,
+              DrillThru is a digital agency based in {location || "Nepal"}, providing web design, web development, SEO,
               digital marketing, Google Ads, Meta Ads, and brand identity services to businesses.
             </p>
           </section>
@@ -209,10 +219,10 @@ export default function TermsPage() {
             <p>If you have any questions about these Terms, please reach out:</p>
             <div className="mt-4 rounded-xl border border-border bg-card p-5 text-sm">
               <p className="font-semibold text-foreground">DrillThru</p>
-              <p className="mt-1 text-muted-foreground">Thamel, Kathmandu, Nepal</p>
+              <p className="mt-1 text-muted-foreground">{location}</p>
               <p className="mt-1">
-                <a href="mailto:hello@drillthru.tech" className="text-[#84cc16] hover:underline">
-                  hello@drillthru.tech
+                <a href={`mailto:${email}`} className="text-[#84cc16] hover:underline">
+                  {email}
                 </a>
               </p>
               <p className="mt-1">
@@ -230,6 +240,7 @@ export default function TermsPage() {
           <Link href="/" className="hover:text-[#84cc16]">Back to Home</Link>
         </div>
       </main>
+      <Footer />
     </div>
   )
 }

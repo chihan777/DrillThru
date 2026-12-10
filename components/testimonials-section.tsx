@@ -1,15 +1,13 @@
 import { db } from "@/lib/db"
 import { testimonials, aboutSettings } from "@/lib/db/schema"
-import { asc } from "drizzle-orm"
+import { asc, getTableColumns } from "drizzle-orm"
 import { TestimonialsSectionClient } from "./testimonials-section-client"
+import { imageRef, mediaSrc } from "@/lib/media"
 
 type Testimonial = { id: number; name: string; role: string; company: string | null; content: string; rating: number; image: string | null; order: number }
 
-const FALLBACK_TESTIMONIALS: Testimonial[] = [
-  { id: 1, name: "Prakash Adhikari", role: "CEO", company: "NepalCrafts Pvt. Ltd.", content: "DrillThru transformed our online presence completely. Our e-commerce sales increased by 300% within six months of launching the new website.", rating: 5, image: null, order: 1 },
-  { id: 2, name: "Maya Rai", role: "Founder", company: "Himalayan Trekkers", content: "The team understood our vision perfectly and delivered a website that truly represents the beauty of Nepal's tourism. Bookings are up 150%!", rating: 5, image: null, order: 2 },
-  { id: 3, name: "Sandeep Joshi", role: "Marketing Director", company: "Kathmandu Foods", content: "Professional, responsive, and incredibly talented. Our SEO rankings went from page 5 to the top 3 results for our key search terms.", rating: 5, image: null, order: 3 },
-]
+// No invented testimonials: if the DB is unavailable the section is hidden.
+const FALLBACK_TESTIMONIALS: Testimonial[] = []
 
 export async function TestimonialsSection() {
   let rows: Testimonial[] = []
@@ -17,7 +15,7 @@ export async function TestimonialsSection() {
 
   try {
     ;[rows, settingsRows] = await Promise.all([
-      db.select().from(testimonials).orderBy(asc(testimonials.order)),
+      db.select({ ...getTableColumns(testimonials), image: imageRef(testimonials.image) }).from(testimonials).orderBy(asc(testimonials.order)),
       db.select().from(aboutSettings),
     ])
   } catch (error) {
@@ -30,5 +28,10 @@ export async function TestimonialsSection() {
     settings[row.key] = row.value
   }
 
-  return <TestimonialsSectionClient testimonials={rows} settings={settings} />
+  return (
+    <TestimonialsSectionClient
+      testimonials={rows.map((t) => ({ ...t, image: mediaSrc("testimonial", t.id, t.image) }))}
+      settings={settings}
+    />
+  )
 }

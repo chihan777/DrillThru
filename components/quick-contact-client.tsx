@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { usePathname } from "next/navigation"
-import { motion, AnimatePresence } from "framer-motion"
 import { MessageCircle, X, Phone, Send, CheckCircle2 } from "lucide-react"
 import { submitContact } from "@/app/actions/contact"
 
@@ -14,12 +13,14 @@ interface QuickContactClientProps {
 
 export function QuickContactClient({ phone, phoneHref, enquiryNote }: QuickContactClientProps) {
   const pathname = usePathname()
-  if (pathname?.startsWith("/admin")) return null
-
   const [isOpen, setIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // After the hooks: an early return before them breaks the rules of hooks when
+  // navigating between admin and public pages.
+  if (pathname?.startsWith("/dipendra")) return null
 
   async function handleSubmit(formData: FormData) {
     setIsSubmitting(true)
@@ -51,49 +52,40 @@ export function QuickContactClient({ phone, phoneHref, enquiryNote }: QuickConta
   return (
     <>
       {/* Floating Enquire Now Button */}
-      <AnimatePresence>
-        {!isOpen && (
-          <motion.button
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      {!isOpen && (
+          <button
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 left-6 z-50 flex items-center gap-2 rounded-full bg-[#84cc16] px-5 py-3.5 font-semibold text-white shadow-lg shadow-[#84cc16]/30 transition-all hover:scale-105 hover:bg-[#65a30d] hover:shadow-xl hover:shadow-[#84cc16]/40 active:scale-95"
+            aria-haspopup="dialog"
+            className="animate-in zoom-in fade-in duration-300 fixed bottom-6 left-6 z-50 flex items-center gap-2 rounded-full bg-[#84cc16] px-5 py-3.5 font-semibold text-white shadow-lg shadow-[#84cc16]/30 transition-all hover:scale-105 hover:bg-[#65a30d] hover:shadow-xl hover:shadow-[#84cc16]/40 active:scale-95"
           >
             <MessageCircle className="h-5 w-5" />
             <span className="text-sm">Enquire Now</span>
-          </motion.button>
+          </button>
         )}
-      </AnimatePresence>
 
       {/* Quick Contact Form Popup */}
-      <AnimatePresence>
-        {isOpen && (
+      {isOpen && (
           <>
             {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+            <div
               onClick={handleClose}
-              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+              className="animate-in fade-in duration-200 fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
             />
 
             {/* Form Panel */}
-            <motion.div
-              initial={{ opacity: 0, y: 100, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 100, scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 300, damping: 25 }}
-              className="fixed bottom-0 left-0 z-50 w-full max-w-md sm:bottom-6 sm:left-6 sm:rounded-2xl"
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Quick enquiry"
+              className="animate-in fade-in zoom-in-95 slide-in-from-bottom-24 duration-300 ease-out fixed bottom-0 left-0 z-50 w-full max-w-md sm:bottom-6 sm:left-6 sm:rounded-2xl"
             >
               <div className="overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:rounded-2xl">
                 {/* Header with hotline */}
                 <div className="relative bg-gradient-to-r from-[#84cc16] to-[#65a30d] px-6 py-5">
                   <button
                     onClick={handleClose}
-                    className="absolute right-4 top-4 rounded-full p-1 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                    aria-label="Close enquiry form"
+                    className="absolute right-3 top-3 rounded-full p-2 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -122,10 +114,8 @@ export function QuickContactClient({ phone, phoneHref, enquiryNote }: QuickConta
                 {/* Form Body */}
                 <div className="max-h-[60vh] overflow-y-auto p-6">
                   {isSubmitted ? (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="flex flex-col items-center justify-center py-8 text-center"
+                    <div
+                      className="animate-in fade-in zoom-in-90 duration-300 flex flex-col items-center justify-center py-8 text-center"
                     >
                       <CheckCircle2 className="mb-3 h-14 w-14 text-[#84cc16]" />
                       <h3 className="mb-1 text-xl font-bold">Message Sent!</h3>
@@ -138,7 +128,7 @@ export function QuickContactClient({ phone, phoneHref, enquiryNote }: QuickConta
                       >
                         Close
                       </button>
-                    </motion.div>
+                    </div>
                   ) : (
                     <form action={handleSubmit} className="space-y-4">
                       <div>
@@ -212,10 +202,9 @@ export function QuickContactClient({ phone, phoneHref, enquiryNote }: QuickConta
                   )}
                 </div>
               </div>
-            </motion.div>
+            </div>
           </>
         )}
-      </AnimatePresence>
     </>
   )
 }

@@ -22,7 +22,7 @@ export default async function AdminProjectsPage() {
           <h1 className="admin-heading text-2xl sm:text-3xl">Projects</h1>
           <p className="admin-muted mt-1">Drag the arrows to reorder how projects appear on the homepage</p>
         </div>
-        <Link href="/admin/projects/new" className="admin-btn-primary flex w-fit items-center gap-2 px-5 py-2.5 text-sm">
+        <Link href="/dipendra/projects/new" className="admin-btn-primary flex w-fit items-center gap-2 px-5 py-2.5 text-sm">
           <Plus className="h-4 w-4" />
           New Project
         </Link>

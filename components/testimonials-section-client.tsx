@@ -1,7 +1,6 @@
 "use client"
 
-import { motion, useInView } from "framer-motion"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Quote, ChevronLeft, ChevronRight, Star } from "lucide-react"
 import { SectionEyebrow } from "./section-eyebrow"
 
@@ -34,8 +33,6 @@ function normalizeImageSrc(src: string | null | undefined) {
 }
 
 export function TestimonialsSectionClient({ testimonials: items, settings: dbSettings }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
-  const isInView = useInView(ref, { once: true, margin: "-100px" })
   const [activeIndex, setActiveIndex] = useState(0)
   const s = { ...DEFAULT_SETTINGS, ...dbSettings }
 
@@ -58,41 +55,25 @@ export function TestimonialsSectionClient({ testimonials: items, settings: dbSet
       {/* Background */}
       <div className="absolute top-1/2 left-1/2 h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#84cc16]/5 blur-[150px]" />
 
-      <div ref={ref} className="relative mx-auto max-w-7xl px-6">
+      <div className="relative mx-auto max-w-7xl px-6">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="mb-12 text-center sm:mb-16"
-        >
+        <div className="reveal mb-12 text-center sm:mb-16">
           <SectionEyebrow>Testimonials</SectionEyebrow>
           <h2 className="mx-auto max-w-3xl text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
             {restWords}{" "}
             <span className="gradient-text">{lastTwoWords}</span>
           </h2>
-        </motion.div>
+        </div>
 
         {/* Testimonial Carousel */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="relative mx-auto max-w-4xl"
-        >
+        <div className="reveal relative mx-auto max-w-4xl">
           {/* Quote Icon */}
           <Quote className="absolute -top-5 left-2 h-16 w-16 fill-[#84cc16]/10 text-[#84cc16]/25" />
 
           {/* Testimonial Content */}
           <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-8 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_20px_50px_-25px_rgba(0,0,0,0.7)] md:p-12">
             <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#84cc16]/10 blur-3xl" />
-            <motion.div
-              key={activeIndex}
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div key={activeIndex} className="animate-in fade-in slide-in-from-right-8 duration-300">
               {/* Stars */}
               <div className="mb-6 flex gap-1">
                 {[...Array(items[activeIndex].rating)].map((_, i) => (
@@ -109,7 +90,7 @@ export function TestimonialsSectionClient({ testimonials: items, settings: dbSet
               <div className="flex items-center gap-4">
                 {normalizeImageSrc(items[activeIndex].image) ? (
                   <div className="h-12 w-12 overflow-hidden rounded-full bg-[#84cc16]/20">
-                    <img src={normalizeImageSrc(items[activeIndex].image)!} alt={items[activeIndex].name} className="h-full w-full object-cover" />
+                    <img src={normalizeImageSrc(items[activeIndex].image)!} alt={items[activeIndex].name} width={48} height={48} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                   </div>
                 ) : (
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#84cc16]/20 text-lg font-bold text-[#84cc16]">
@@ -124,7 +105,7 @@ export function TestimonialsSectionClient({ testimonials: items, settings: dbSet
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {/* Navigation */}
@@ -161,7 +142,7 @@ export function TestimonialsSectionClient({ testimonials: items, settings: dbSet
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   )

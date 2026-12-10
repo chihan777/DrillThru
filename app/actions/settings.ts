@@ -1,5 +1,6 @@
 "use server"
 
+import { cache } from "react"
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
@@ -15,7 +16,10 @@ async function requireAuth() {
 }
 
 // ─── Public: Get all site settings ──────────────────────────────────────────
-export async function getSiteSettings() {
+// The layout, footer, contact section, WhatsApp button and quick-contact widget
+// all call this during one render. React cache() runs the query once per
+// request instead of 5+ times, so they don't compete for pool connections.
+const loadSiteSettings = cache(async () => {
   try {
     const rows = await db.select().from(siteSettings)
     const map: Record<string, string> = { ...DEFAULT_SITE_SETTINGS }
@@ -27,6 +31,11 @@ export async function getSiteSettings() {
     console.warn("getSiteSettings error, returning defaults:", error)
     return { ...DEFAULT_SITE_SETTINGS }
   }
+})
+
+export async function getSiteSettings() {
+  // Copy so callers can't mutate the shared per-request result.
+  return { ...(await loadSiteSettings()) }
 }
 
 // ─── Admin: Save site settings ──────────────────────────────────────────────
@@ -45,6 +54,8 @@ export async function saveSiteSettings(data: Record<string, string>) {
 
   await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "Site Settings", details: `Updated ${Object.keys(data).length} settings` })
 
-  revalidatePath("/admin/settings")
+  revalidatePath("/dipendra/settings")
+  // Settings feed the root layout (JSON-LD, footer, contact widgets) of every cached page.
+  revalidatePath("/", "layout")
   return { success: true }
 }

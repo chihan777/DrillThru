@@ -4,17 +4,23 @@ import { Inter, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { QuickContact } from '@/components/quick-contact'
 import { WhatsAppFloat } from '@/components/whatsapp-float'
+import { getSiteSettings } from '@/app/actions/settings'
+import { db } from '@/lib/db'
+import { aboutTeam } from '@/lib/db/schema'
+import { asc } from 'drizzle-orm'
+import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/seo'
 import './globals.css'
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
+// Only used for decorative numerals, so don't compete with Inter for early bandwidth.
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", preload: false });
 
 export const metadata: Metadata = {
   title: {
     default: 'DrillThru | Web Design, Web Development & Digital Marketing Agency in Nepal',
     template: '%s | DrillThru',
   },
-  description: 'DrillThru is Nepal\'s leading web design and development agency. We offer professional website design, web development, SEO services, digital marketing, Google Ads, and Meta ads management for businesses in Kathmandu and across Nepal.',
+  description: 'DrillThru is a web design, web development and digital marketing agency in Nepal. Professional website design, SEO, Google Ads, Meta Ads and branding for businesses in Kathmandu, Lalitpur and across Nepal.',
   keywords: [
     // Core keywords
     'web design Nepal', 'web development Nepal', 'website design and development Nepal',
@@ -34,25 +40,22 @@ export const metadata: Metadata = {
     // Brand + misc
     'DrillThru', 'marketing agency Nepal', 'brand identity Nepal', 'creative agency Nepal',
   ],
-  authors: [{ name: 'DrillThru', url: 'https://www.drillthru.tech' }],
+  authors: [{ name: 'DrillThru', url: SITE_URL }],
   creator: 'DrillThru',
   publisher: 'DrillThru',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.drillthru.tech'),
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     type: 'website',
     locale: 'en_US',
     siteName: 'DrillThru',
     title: 'DrillThru | Web Design, Web Development & Digital Marketing Agency in Nepal',
-    description: 'Nepal\'s premier web design and development agency. Professional website design, SEO services, Google Ads, Meta Ads, and digital marketing solutions that drive real results for Nepali businesses.',
-    url: 'https://www.drillthru.tech',
+    description: 'Web design, development and digital marketing agency in Nepal. Professional websites, SEO, Google Ads, Meta Ads and branding that drive real results for Nepali businesses.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'DrillThru | Web Design, Web Development & Digital Marketing Agency in Nepal',
-    description: 'Nepal\'s premier web design and development agency. Professional website design, SEO services, Google Ads, Meta Ads, and digital marketing solutions.',
-  },
-  alternates: {
-    canonical: 'https://www.drillthru.tech',
+    description: 'Web design, development and digital marketing agency in Nepal. Professional websites, SEO, Google Ads, Meta Ads and branding.',
+    images: [DEFAULT_OG_IMAGE.url],
   },
   category: 'technology',
   robots: {
@@ -66,12 +69,6 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  other: {
-    'geo.region': 'NP-BA',
-    'geo.placename': 'Kathmandu',
-    'geo.position': '27.7172;85.3240',
-    'ICBM': '27.7172, 85.3240',
-  },
   icons: {
     icon: '/icon.jpeg',
     apple: '/icon.jpeg',
@@ -84,24 +81,116 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({
+type TeamRow = { name: string; role: string; linkedin: string | null; github: string | null }
+
+async function getTeam(): Promise<TeamRow[]> {
+  try {
+    return await db
+      .select({ name: aboutTeam.name, role: aboutTeam.role, linkedin: aboutTeam.linkedin, github: aboutTeam.github })
+      .from(aboutTeam)
+      .orderBy(asc(aboutTeam.order))
+  } catch {
+    return []
+  }
+}
+
+function buildSiteJsonLd(settings: Record<string, string>, team: TeamRow[]) {
+  const sameAs = [settings.facebookUrl, settings.instagramUrl, settings.linkedinUrl, settings.twitterUrl]
+    .map((u) => u?.trim())
+    .filter((u): u is string => Boolean(u && /^https?:\/\//.test(u)))
+  const locality = settings.contactLocationLine1?.trim()
+  const [street, city] = locality?.includes(",")
+    ? [locality.slice(0, locality.lastIndexOf(",")).trim(), locality.slice(locality.lastIndexOf(",") + 1).trim()]
+    : [undefined, locality]
+
+  const services = [
+    ["Web Design and Development", "Custom responsive websites, e-commerce stores and web applications built with Next.js and React."],
+    ["SEO Services", "Technical SEO, local SEO, on-page optimization, content strategy and link building."],
+    ["Digital Marketing", "Social media marketing, content marketing and email campaigns."],
+    ["Google Ads Management", "Search, display, shopping and YouTube ad campaigns with conversion tracking."],
+    ["Meta Ads Management", "Facebook and Instagram advertising for awareness, leads and sales."],
+    ["Brand Identity Design", "Logo design, visual identity systems and brand guidelines."],
+  ]
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfessionalService",
+        "@id": `${SITE_URL}/#organization`,
+        name: "DrillThru",
+        url: SITE_URL,
+        logo: `${SITE_URL}/icon.jpeg`,
+        image: `${SITE_URL}/icon.jpeg`,
+        description:
+          "DrillThru is a web design, web development and digital marketing agency in Nepal offering website design and development, SEO, Google Ads, Meta Ads and brand identity services.",
+        ...(settings.contactEmail ? { email: settings.contactEmail } : {}),
+        ...(settings.contactPhoneHref ? { telephone: settings.contactPhoneHref } : {}),
+        address: {
+          "@type": "PostalAddress",
+          ...(street ? { streetAddress: street } : {}),
+          ...(city ? { addressLocality: city } : {}),
+          addressCountry: "NP",
+        },
+        areaServed: { "@type": "Country", name: "Nepal" },
+        ...(sameAs.length ? { sameAs } : {}),
+        ...(team.length
+          ? {
+              employee: team.map((m) => {
+                const links = [m.linkedin, m.github].filter((u): u is string => Boolean(u && /^https?:\/\//.test(u)))
+                return {
+                  "@type": "Person",
+                  name: m.name.trim(),
+                  jobTitle: m.role.trim(),
+                  ...(links.length ? { sameAs: links } : {}),
+                }
+              }),
+            }
+          : {}),
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: "Digital services",
+          itemListElement: services.map(([name, description]) => ({
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name, description },
+          })),
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        name: "DrillThru",
+        url: SITE_URL,
+        publisher: { "@id": `${SITE_URL}/#organization` },
+        inLanguage: "en",
+      },
+    ],
+  }
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const [settings, team] = await Promise.all([getSiteSettings(), getTeam()])
+
   return (
     <html lang="en" className="bg-background" data-scroll-behavior="smooth">
       <head>
         <meta name="google-site-verification" content="XuRfUWO7u8XE2PyvZjuBpAj0tuVMIKk-XXpibPVltQE" />
+        {/* GA loads after the page is idle (lazyOnload) so its ~180 KB of JS doesn't
+            compete with hydration on slow phones; the dataLayer queue still records
+            the page_view once it arrives. */}
         <Script
           id="gtag-script"
           async
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           src="https://www.googletagmanager.com/gtag/js?id=G-FSPQW4F9Z5"
         />
         <Script
           id="gtag-inline"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];
@@ -113,198 +202,10 @@ export default function RootLayout({
         />
       </head>
       <body className={`${inter.variable} ${geistMono.variable} font-sans antialiased`} suppressHydrationWarning>
-        {/* Organization + LocalBusiness + Services JSON-LD */}
-        <Script
-          id="jsonld-organization"
+        {/* Organization + WebSite JSON-LD (built from site settings so NAP stays consistent) */}
+        <script
           type="application/ld+json"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "MarketingAgency",
-              "@id": "https://www.drillthru.tech/#organization",
-              name: "DrillThru",
-              alternateName: "DrillThru Digital Agency",
-              url: "https://www.drillthru.tech",
-              description: "DrillThru is Nepal's leading web design, web development, and digital marketing agency. We offer professional website design and development, SEO services, Google Ads management, Meta Ads campaigns, and full-service digital marketing for businesses in Kathmandu and across Nepal.",
-              address: {
-                "@type": "PostalAddress",
-                streetAddress: "Thamel",
-                addressLocality: "Kathmandu",
-                addressRegion: "Bagmati Province",
-                addressCountry: "NP",
-              },
-              geo: {
-                "@type": "GeoCoordinates",
-                latitude: 27.7172,
-                longitude: 85.3240,
-              },
-              telephone: "+977-1-234-5678",
-              email: "hello@drillthru.tech",
-              areaServed: {
-                "@type": "Country",
-                name: "Nepal",
-              },
-              sameAs: [
-                "https://facebook.com/drillthru",
-                "https://twitter.com/drillthru",
-                "https://linkedin.com/company/drillthru",
-                "https://instagram.com/drillthru",
-              ],
-              makesOffer: [
-                {
-                  "@type": "Offer",
-                  itemOffered: {
-                    "@type": "Service",
-                    name: "Web Design and Development",
-                    description: "Professional website design and development services in Nepal. Custom responsive websites, e-commerce solutions, and web applications built with Next.js and React.",
-                    serviceType: "Web Development",
-                  },
-                },
-                {
-                  "@type": "Offer",
-                  itemOffered: {
-                    "@type": "Service",
-                    name: "SEO Services",
-                    description: "Data-driven SEO services and search engine optimization for businesses in Nepal. Technical SEO, local SEO, content strategy, and link building.",
-                    serviceType: "Search Engine Optimization",
-                  },
-                },
-                {
-                  "@type": "Offer",
-                  itemOffered: {
-                    "@type": "Service",
-                    name: "Digital Marketing",
-                    description: "Full-service digital marketing agency in Nepal. Social media marketing, content marketing, email marketing, and strategic campaigns.",
-                    serviceType: "Digital Marketing",
-                  },
-                },
-                {
-                  "@type": "Offer",
-                  itemOffered: {
-                    "@type": "Service",
-                    name: "Google Ads Management",
-                    description: "Professional Google Ads and PPC campaign management in Nepal. Search ads, display ads, and shopping ads optimized for maximum ROI.",
-                    serviceType: "Pay-Per-Click Advertising",
-                  },
-                },
-                {
-                  "@type": "Offer",
-                  itemOffered: {
-                    "@type": "Service",
-                    name: "Meta Ads Management",
-                    description: "Expert Facebook Ads and Instagram Ads management for businesses in Nepal. Targeted Meta ad campaigns to reach your ideal customers.",
-                    serviceType: "Social Media Advertising",
-                  },
-                },
-                {
-                  "@type": "Offer",
-                  itemOffered: {
-                    "@type": "Service",
-                    name: "Brand Identity Design",
-                    description: "Creative brand identity design services in Nepal. Logo design, visual identity, brand guidelines, and complete rebranding.",
-                    serviceType: "Brand Identity",
-                  },
-                },
-              ],
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: "4.9",
-                reviewCount: "50",
-                bestRating: "5",
-              },
-              priceRange: "$$",
-              openingHoursSpecification: [
-                {
-                  "@type": "OpeningHoursSpecification",
-                  dayOfWeek: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-                  opens: "09:00",
-                  closes: "18:00",
-                },
-              ],
-            }),
-          }}
-        />
-
-        {/* WebSite JSON-LD with SearchAction */}
-        <Script
-          id="jsonld-website"
-          type="application/ld+json"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              "@id": "https://www.drillthru.tech/#website",
-              name: "DrillThru",
-              url: "https://www.drillthru.tech",
-              publisher: { "@id": "https://www.drillthru.tech/#organization" },
-              inLanguage: "en",
-              potentialAction: {
-                "@type": "SearchAction",
-                target: {
-                  "@type": "EntryPoint",
-                  urlTemplate: "https://www.drillthru.tech/blog?q={search_term_string}",
-                },
-                "query-input": "required name=search_term_string",
-              },
-            }),
-          }}
-        />
-
-        {/* FAQPage JSON-LD */}
-        <Script
-          id="jsonld-faqpage"
-          type="application/ld+json"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "FAQPage",
-              mainEntity: [
-                {
-                  "@type": "Question",
-                  name: "How much does web design and development cost in Nepal?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "Website design and development costs in Nepal vary based on complexity. At DrillThru, we offer custom quotes based on your specific requirements — from simple landing pages to complex e-commerce platforms and web applications. Contact us for a free consultation.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "How long does it take to build a website in Nepal?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "A typical website project takes 2-6 weeks depending on complexity. Simple landing pages can be delivered in 1-2 weeks, while full e-commerce sites or custom web applications may take 4-8 weeks.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "Do you offer SEO services for businesses in Nepal?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "Yes, DrillThru provides comprehensive SEO services for businesses in Nepal. Our packages include technical SEO audits, keyword research for the Nepali market, on-page optimization, local SEO, content strategy, and link building.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "Can you manage Google Ads and Meta Ads for my business?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "Absolutely. DrillThru manages Google Ads (search, display, shopping) and Meta Ads (Facebook and Instagram) campaigns for businesses across Nepal. We create targeted ad strategies optimized for maximum ROI.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "What makes DrillThru different from other digital agencies in Nepal?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "DrillThru stands out with our deep understanding of the Nepali market, modern technology stack (Next.js, React), data-driven approach to SEO and marketing, and proven track record of delivering results for over 50 businesses across Nepal.",
-                  },
-                },
-              ],
-            }),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildSiteJsonLd(settings, team)) }}
         />
         {children}
         <WhatsAppFloat />

@@ -23,15 +23,15 @@ interface Props {
 }
 
 const NAV = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/about", label: "About Section", icon: Users },
-  { href: "/admin/projects", label: "Projects", icon: FolderOpen },
-  { href: "/admin/services", label: "Services", icon: Briefcase },
-  { href: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
-  { href: "/admin/settings", label: "Site Settings", icon: Settings },
-  { href: "/admin/activity", label: "Activity Log", icon: Activity },
-  { href: "/admin/users", label: "Users & Sessions", icon: ShieldCheck },
-  { href: "/admin/posts/new", label: "New Post", icon: Plus },
+  { href: "/dipendra", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dipendra/about", label: "About Section", icon: Users },
+  { href: "/dipendra/projects", label: "Projects", icon: FolderOpen },
+  { href: "/dipendra/services", label: "Services", icon: Briefcase },
+  { href: "/dipendra/enquiries", label: "Enquiries", icon: MessageSquare },
+  { href: "/dipendra/settings", label: "Site Settings", icon: Settings },
+  { href: "/dipendra/activity", label: "Activity Log", icon: Activity },
+  { href: "/dipendra/users", label: "Users & Sessions", icon: ShieldCheck },
+  { href: "/dipendra/posts/new", label: "New Post", icon: Plus },
 ]
 
 export function AdminSidebar({ user }: Props) {
@@ -102,7 +102,7 @@ export function AdminSidebar({ user }: Props) {
 
           <nav className="flex-1 space-y-1 overflow-y-auto p-4">
             {NAV.map(({ href, label, icon: Icon }) => {
-              const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href)
+              const active = href === "/dipendra" ? pathname === "/dipendra" : pathname.startsWith(href)
               return (
                 <Link
                   key={href}

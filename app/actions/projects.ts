@@ -55,7 +55,7 @@ export async function createProject(formData: FormData) {
       order: nextOrder,
     })
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Created", target: "Project", details: `Created project: ${title}` })
-    revalidatePath("/admin/projects")
+    revalidatePath("/dipendra/projects")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -88,7 +88,7 @@ export async function updateProject(id: number, formData: FormData) {
       color: color || "from-blue-500/20 to-purple-500/20",
     }).where(eq(projects.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "Project", details: `Updated project: ${title}` })
-    revalidatePath("/admin/projects")
+    revalidatePath("/dipendra/projects")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -103,7 +103,7 @@ export async function deleteProject(id: number) {
   try {
     await db.delete(projects).where(eq(projects.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "Project", details: `Deleted project #${id}` })
-    revalidatePath("/admin/projects")
+    revalidatePath("/dipendra/projects")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -142,7 +142,7 @@ export async function reorderProject(id: number, direction: "up" | "down") {
     })
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Reordered", target: "Project", details: `Moved project #${id} ${direction}` })
-    revalidatePath("/admin/projects")
+    revalidatePath("/dipendra/projects")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {

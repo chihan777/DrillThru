@@ -63,7 +63,7 @@ export function AdminPostActions({ post }: { post: Post }) {
           className="!border-[#e2edcf] !bg-white"
         >
           <DropdownMenuItem asChild className="!text-[#1a2e0a] hover:!bg-[#84cc16]/10">
-            <Link href={`/admin/posts/${post.id}`}>
+            <Link href={`/dipendra/posts/${post.id}`}>
               <Pencil className="mr-2 h-4 w-4 text-[#84cc16]" />
               Edit
             </Link>

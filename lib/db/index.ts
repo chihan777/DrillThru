@@ -9,10 +9,6 @@ if (!connectionString) {
   console.warn('⚠️  DATABASE_URL is not set. Database features will not work until this is configured.')
 }
 
-const hasSslInUrl = (connStr: string): boolean => {
-  return /[?&]sslmode=/i.test(connStr)
-}
-
 const isLocal = (connStr: string): boolean => {
   return connStr.includes('localhost') || connStr.includes('127.0.0.1')
 }
@@ -29,14 +25,13 @@ if (connectionString) {
     // Local dev — no SSL
     poolConfig.connectionString = connectionString
     poolConfig.ssl = false
-  } else if (hasSslInUrl(connectionString)) {
-    // URL already has sslmode — don't double-configure SSL
-    poolConfig.connectionString = connectionString
-    poolConfig.ssl = false
   } else {
-    // Remote URL without sslmode — add it
-    const separator = connectionString.includes('?') ? '&' : '?'
-    poolConfig.connectionString = `${connectionString}${separator}sslmode=require`
+    // Remote (Supabase/Neon): always encrypt. sslmode is stripped from the URL
+    // because pg treats sslmode=require as verify-full and the URL setting would
+    // override this object — which rejects Supabase's own-CA certificate.
+    const url = new URL(connectionString)
+    url.searchParams.delete('sslmode')
+    poolConfig.connectionString = url.toString()
     poolConfig.ssl = { rejectUnauthorized: false }
   }
 }

@@ -192,7 +192,7 @@ export function PostEditor({ post }: PostEditorProps) {
                 : "Draft saved!"
           )
           if (!post && "id" in result && result.id) {
-            router.push(`/admin/posts/${result.id}`)
+            router.push(`/dipendra/posts/${result.id}`)
           } else {
             router.refresh()
           }

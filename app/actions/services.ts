@@ -188,6 +188,8 @@ export async function createService(formData: FormData) {
 
     // Avoid ISR write amplification: do not revalidate broad admin routes.
     revalidatePath("/services") // services listing depends on published servicePages
+    // Service pages are ISR-cached and the footer on every page lists services.
+    revalidatePath("/", "layout")
     revalidatePath("/sitemap.xml") // keep if sitemap is DB-driven
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Created", target: "Service Page", details: `Created service: ${title}` })
@@ -331,6 +333,8 @@ export async function updateService(id: number, formData: FormData) {
 
     // Avoid ISR write amplification: do not revalidate broad admin routes.
     revalidatePath("/services")
+    // Service pages are ISR-cached and the footer on every page lists services.
+    revalidatePath("/", "layout")
 
     // Revalidate the service detail page deterministically (we already have the id).
     // If your getService slug is DB-backed, fetching slug here would add DB reads,
@@ -361,6 +365,8 @@ export async function deleteService(id: number) {
 
     // Avoid ISR write amplification: do not revalidate broad admin routes.
     revalidatePath("/services")
+    // Service pages are ISR-cached and the footer on every page lists services.
+    revalidatePath("/", "layout")
 
     return { success: true }
   } catch (error) {
@@ -384,6 +390,8 @@ export async function toggleServicePublished(id: number, published: boolean) {
 
     // Avoid ISR write amplification: do not revalidate broad admin routes.
     revalidatePath("/services")
+    // Service pages are ISR-cached and the footer on every page lists services.
+    revalidatePath("/", "layout")
 
     return { success: true }
   } catch (error) {

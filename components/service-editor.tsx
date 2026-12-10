@@ -301,7 +301,7 @@ export function ServiceEditor({ service }: ServiceEditorProps) {
         setPublished(publish)
         setSuccess(publish ? "Service page published successfully!" : service ? "Service updated!" : "Draft saved!")
         if (!service && "id" in result && result.id) {
-          router.push(`/admin/services/${result.id}`)
+          router.push(`/dipendra/services/${result.id}`)
         } else {
           router.refresh()
         }

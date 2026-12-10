@@ -2,28 +2,33 @@ import Link from "next/link"
 import { ArrowLeft, Calendar, User, Clock } from "lucide-react"
 import { db } from "@/lib/db"
 import { blogPosts } from "@/lib/db/schema"
-import { desc, eq } from "drizzle-orm"
+import { desc, eq, getTableColumns } from "drizzle-orm"
 import type { Metadata } from "next"
+import { Footer } from "@/components/footer"
+import { DEFAULT_OG_IMAGE, SITE_URL, stripBrandSuffix } from "@/lib/seo"
+import { imageRef, mediaSrc } from "@/lib/media"
 
 export const revalidate = 86400 // 24 hours
 
 export const metadata: Metadata = {
-  title: "Blog | DrillThru",
+  title: "Blog: Web Design, SEO & Digital Marketing Insights",
   description: "Insights, tips, and strategies on web development, SEO, and digital marketing for businesses in Nepal.",
   alternates: {
-    canonical: "https://www.drillthru.tech/blog",
+    canonical: `${SITE_URL}/blog`,
   },
   openGraph: {
-    title: "Blog | DrillThru",
+    title: "DrillThru Blog: Web Design, SEO & Digital Marketing Insights",
     description: "Insights, tips, and strategies on web development, SEO, and digital marketing for businesses in Nepal.",
-    url: "https://www.drillthru.tech/blog",
+    url: `${SITE_URL}/blog`,
+    type: "website",
+    images: [DEFAULT_OG_IMAGE],
   },
 }
 
 async function getPublishedPosts() {
   try {
     return await db
-      .select()
+      .select({ ...getTableColumns(blogPosts), coverImage: imageRef(blogPosts.coverImage) })
       .from(blogPosts)
       .where(eq(blogPosts.published, true))
       .orderBy(desc(blogPosts.createdAt))
@@ -56,16 +61,12 @@ export default async function BlogPage() {
       {/* Header */}
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <Link href="/" className="group flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground">
+          <Link href="/" className="group -my-2 flex items-center gap-2 py-2 text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
             <span className="text-sm">Back to Home</span>
           </Link>
           <Link href="/" className="flex items-center gap-2">
-            <div className="relative h-8 w-8 overflow-hidden rounded-lg bg-[#84cc16]">
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white">
-                D
-              </span>
-            </div>
+            <img src="/logo-96.webp" width={96} height={96} alt="" className="h-8 w-8 rounded-lg object-cover" />
             <span className="text-lg font-bold tracking-tight">DrillThru</span>
           </Link>
         </div>
@@ -101,11 +102,15 @@ export default async function BlogPage() {
                 href={`/blog/${post.slug}`}
                 className="group relative overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-[#84cc16]/50 hover:shadow-lg hover:shadow-[#84cc16]/5"
               >
-                {/* Cover Image Placeholder */}
-                <div className="aspect-[16/9] bg-gradient-to-br from-secondary to-card">
-                  <div className="flex h-full items-center justify-center text-6xl font-bold text-foreground/5">
-                    0{index + 1}
-                  </div>
+                {/* Cover Image */}
+                <div className="aspect-[16/9] overflow-hidden bg-gradient-to-br from-secondary to-card">
+                  {post.coverImage ? (
+                    <img src={mediaSrc("post-cover", post.id, post.coverImage)!} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-6xl font-bold text-foreground/5" aria-hidden>
+                      {String(index + 1).padStart(2, "0")}
+                    </div>
+                  )}
                 </div>
 
                 {/* Content */}
@@ -124,7 +129,7 @@ export default async function BlogPage() {
 
                   {/* Title */}
                   <h2 className="mb-2 text-xl font-semibold transition-colors group-hover:text-[#84cc16]">
-                    {post.title}
+                    {stripBrandSuffix(post.title)}
                   </h2>
 
                   {/* Excerpt */}
@@ -143,6 +148,7 @@ export default async function BlogPage() {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   )
 }

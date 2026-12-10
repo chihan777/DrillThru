@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import {
   ArrowLeft, ChevronRight, Star, ArrowRight, Home, Quote,
   Sparkles, MessageCircle, HelpCircle, Rocket, CheckCircle2,
@@ -15,32 +15,76 @@ const ICON_MAP: Record<string, React.ElementType> = {
 }
 import { db } from "@/lib/db"
 import { servicePages, serviceFaqs, serviceTestimonials, serviceProjects, siteSettings } from "@/lib/db/schema"
-import { eq, and, asc } from "drizzle-orm"
+import { eq, and, asc, getTableColumns } from "drizzle-orm"
 import type { Metadata } from "next"
 import { applyWordReplacements } from "@/lib/word-replacements"
 import ReactMarkdown from "react-markdown"
 import { SanitizedHTML } from "@/components/editor/sanitized-html"
-import { findStaticServiceBySlug, serviceCards } from "@/lib/service-data"
+import { findStaticServiceBySlug } from "@/lib/service-data"
+import { DEFAULT_OG_IMAGE, SITE_URL, brandTitle } from "@/lib/seo"
+import { imageRef, mediaSrc } from "@/lib/media"
+import { cache } from "react"
 
+// ISR: rendered once, served from cache, refreshed daily (and immediately on
+// admin edits via revalidatePath). Previously `force-dynamic` made every visit
+// wait on ~6 DB round-trips.
 export const revalidate = 86400 // 24 hours
-export const dynamic = "force-dynamic" // prevent build-time DB reads
 export const dynamicParams = true // allow on-demand generation for newly published services
 
-// Avoid querying the DB during `next build` when DATABASE_URL is not configured.
+// Pre-render published services at build time. If the DB is unreachable during
+// the build, fall back to on-demand generation on first request.
 export async function generateStaticParams() {
-  return serviceCards.map((s) => ({ slug: s.slug }))
+  try {
+    return await db.select({ slug: servicePages.slug }).from(servicePages).where(eq(servicePages.published, true))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Legacy / alternate slugs → slug currently used in the DB. The static fallback
+ * pages in lib/service-data.ts used shorter slugs than the published DB pages,
+ * which created duplicate, competing URLs (e.g. /services/seo-services and
+ * /services/seo-services-in-nepal). A slug is only redirected when it is NOT
+ * itself a published DB page and its target IS, so renaming a slug in the admin
+ * can never create a redirect loop.
+ */
+const SLUG_ALIASES: Record<string, string[]> = {
+  "web-design-development": ["web-design-evelopment"],
+  "web-design-evelopment": ["web-design-development"],
+  "seo-services": ["seo-services-in-nepal"],
+  "digital-marketing": ["digital-marketing-agency-in-nepal"],
+  "brand-identity-design": ["brand-identity-logo-design-in-nepal"],
+  "growth-strategy": ["digital-growth-service-in-nepal"],
+}
+
+async function findAliasTarget(slug: string) {
+  const candidates = SLUG_ALIASES[slug]
+  if (!candidates) return null
+  try {
+    for (const candidate of candidates) {
+      const rows = await db
+        .select({ slug: servicePages.slug })
+        .from(servicePages)
+        .where(and(eq(servicePages.slug, candidate), eq(servicePages.published, true)))
+        .limit(1)
+      if (rows[0]) return rows[0].slug
+    }
+  } catch {
+    // DB unavailable – fall through to the static page
+  }
+  return null
 }
 
 interface PageProps {
   params: Promise<{ slug: string }>
 }
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.drillthru.tech"
-
-async function getService(slug: string) {
+// cache(): generateMetadata and the page share one set of DB queries per render.
+const getService = cache(async (slug: string) => {
   try {
     const rows = await db
-      .select()
+      .select({ ...getTableColumns(servicePages), featuredImage: imageRef(servicePages.featuredImage), ogImage: imageRef(servicePages.ogImage) })
       .from(servicePages)
       .where(and(eq(servicePages.slug, slug), eq(servicePages.published, true)))
       .limit(1)
@@ -84,7 +128,7 @@ async function getService(slug: string) {
     const [faqs, testimonials, projects, settingsRows] = await Promise.all([
       db.select().from(serviceFaqs).where(eq(serviceFaqs.serviceId, rows[0].id)).orderBy(asc(serviceFaqs.order)),
       db.select().from(serviceTestimonials).where(eq(serviceTestimonials.serviceId, rows[0].id)).orderBy(asc(serviceTestimonials.order)),
-      db.select().from(serviceProjects).where(eq(serviceProjects.serviceId, rows[0].id)).orderBy(asc(serviceProjects.order)),
+      db.select({ ...getTableColumns(serviceProjects), image: imageRef(serviceProjects.image) }).from(serviceProjects).where(eq(serviceProjects.serviceId, rows[0].id)).orderBy(asc(serviceProjects.order)),
       db.select().from(siteSettings).where(eq(siteSettings.key, "globalWordReplacements")),
     ])
 
@@ -109,18 +153,20 @@ async function getService(slug: string) {
     console.warn("Failed to fetch service from DB:", error)
     return null
   }
-}
+})
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const service = await getService(slug)
 
-  if (!service) return { title: "Service Not Found" }
+  if (!service) return { title: "Service Not Found", robots: { index: false, follow: true } }
 
   const url = `${SITE_URL}/services/${service.slug}`
+  // Data-URI images (returned as a hash by imageRef) can't be OG URLs.
+  const ogImage = service.ogImage && !service.ogImage.startsWith("data:") ? service.ogImage : null
 
   return {
-    title: service.seoTitle || service.title,
+    title: brandTitle(service.seoTitle || service.title),
     description: service.seoDescription || service.description,
     keywords: service.seoKeywords || undefined,
     alternates: { canonical: service.canonicalUrl || url },
@@ -129,7 +175,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: service.seoDescription || service.description,
       type: "website",
       url,
-      ...(service.ogImage ? { images: [{ url: service.ogImage }] } : {}),
+      images: [ogImage ? { url: ogImage } : DEFAULT_OG_IMAGE],
       siteName: "DrillThru",
       locale: "en_US",
     },
@@ -137,7 +183,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: (service.twitterCard as "summary_large_image" | "summary") || "summary_large_image",
       title: service.seoTitle || service.title,
       description: service.seoDescription || service.description,
-      ...(service.ogImage ? { images: [service.ogImage] } : {}),
+      images: [ogImage || DEFAULT_OG_IMAGE.url],
     },
     robots: service.robotsMeta
       ? {
@@ -152,6 +198,13 @@ export default async function ServicePage({ params }: PageProps) {
   const { slug } = await params
   const service = await getService(slug)
 
+  // Not a published DB page (missing, or only a static fallback): if the content
+  // lives under another published slug, 301 there instead of serving a duplicate.
+  if (!service || service.id === 0) {
+    const target = await findAliasTarget(slug)
+    if (target) permanentRedirect(`/services/${target}`)
+  }
+
   if (!service) notFound()
 
   const serviceJsonLd = {
@@ -159,9 +212,12 @@ export default async function ServicePage({ params }: PageProps) {
     "@type": "Service",
     name: service.title,
     description: service.description,
-    provider: { "@type": "Organization", name: "DrillThru", url: SITE_URL },
+    provider: { "@id": `${SITE_URL}/#organization` },
+    areaServed: { "@type": "Country", name: "Nepal" },
     url: `${SITE_URL}/services/${service.slug}`,
-    ...(service.featuredImage ? { image: service.featuredImage } : {}),
+    ...(service.featuredImage && !service.featuredImage.startsWith("data:")
+      ? { image: service.featuredImage.startsWith("http") ? service.featuredImage : `${SITE_URL}${service.featuredImage.startsWith("/") ? "" : "/"}${service.featuredImage}` }
+      : {}),
   }
 
   const faqJsonLd = service.faqs.length > 0
@@ -186,9 +242,24 @@ export default async function ServicePage({ params }: PageProps) {
     ],
   }
 
+  const webPageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${SITE_URL}/services/${service.slug}#webpage`,
+    url: `${SITE_URL}/services/${service.slug}`,
+    name: service.seoTitle || service.title,
+    description: service.seoDescription || service.description,
+    inLanguage: "en",
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+    about: { "@type": "Service", name: service.title },
+    datePublished: service.createdAt.toISOString(),
+    dateModified: service.updatedAt.toISOString(),
+  }
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }} />
       {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
@@ -206,11 +277,11 @@ export default async function ServicePage({ params }: PageProps) {
           <div className="relative mx-auto max-w-6xl px-6">
             {/* Breadcrumb */}
             <nav className="mb-8 flex items-center gap-2 text-sm text-muted-foreground" aria-label="Breadcrumb">
-              <Link href="/" className="flex items-center gap-1 transition-colors hover:text-[#84cc16]">
+              <Link href="/" className="-my-2 flex items-center gap-1 py-2 transition-colors hover:text-[#84cc16]">
                 <Home className="h-3.5 w-3.5" /> Home
               </Link>
               <ChevronRight className="h-3 w-3" />
-              <Link href="/#services" className="transition-colors hover:text-[#84cc16]">Services</Link>
+              <Link href="/#services" className="-my-2 py-2 transition-colors hover:text-[#84cc16]">Services</Link>
               <ChevronRight className="h-3 w-3" />
               <span className="max-w-[50vw] truncate text-foreground sm:max-w-none">{service.title}</span>
             </nav>
@@ -228,9 +299,17 @@ export default async function ServicePage({ params }: PageProps) {
                   {service.description}
                 </p>
 
+                {/* Visible freshness signal (also in WebPage JSON-LD) */}
+                <p className="mt-4 text-xs text-muted-foreground/70">
+                  Last updated{" "}
+                  <time dateTime={service.updatedAt.toISOString()}>
+                    {new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric" }).format(service.updatedAt)}
+                  </time>
+                </p>
+
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                   <Link
-                    href="#contact"
+                    href="/#contact"
                     className="group inline-flex items-center gap-2 rounded-xl bg-[#84cc16] px-6 py-3 font-semibold text-[#0a0a0a] shadow-lg shadow-[#84cc16]/20 transition-all hover:bg-[#a3e635] hover:shadow-xl hover:shadow-[#84cc16]/30"
                   >
                     Get a Free Quote
@@ -253,7 +332,8 @@ export default async function ServicePage({ params }: PageProps) {
                   <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden />
                   {service.featuredImage ? (
                     <img
-                      src={service.featuredImage.startsWith("http") || service.featuredImage.startsWith("data:") || service.featuredImage.startsWith("/") ? service.featuredImage : `/${service.featuredImage}`}
+                      src={mediaSrc("service-featured", service.id, service.featuredImage)!}
+                      fetchPriority="high"
                       alt={service.title}
                       className="absolute inset-0 h-full w-full object-cover"
                     />
@@ -282,7 +362,8 @@ export default async function ServicePage({ params }: PageProps) {
               {service.content.trim().startsWith("<") ? (
                 <SanitizedHTML html={service.content} />
               ) : (
-                <ReactMarkdown>{service.content.replace(/\bnofollow\b\s*/gi, '').replace(/\s+/g, ' ')}</ReactMarkdown>
+                // Newlines must be preserved: Markdown headings, lists and paragraphs depend on them.
+                <ReactMarkdown components={{ h1: "h2" }}>{service.content}</ReactMarkdown>
               )}
             </div>
           </div>
@@ -410,16 +491,18 @@ export default async function ServicePage({ params }: PageProps) {
           <div className="mx-auto max-w-7xl px-6">
             <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
               <Link href="/" className="flex items-center gap-2">
-                <img src="/icon.jpeg" alt="DrillThru" className="h-8 w-8 rounded-lg object-cover" />
+                <img src="/logo-96.webp" width={96} height={96} alt="" className="h-8 w-8 rounded-lg object-cover" />
                 <span className="text-lg font-bold tracking-tight">DrillThru</span>
               </Link>
               <p className="text-sm text-muted-foreground">
                 &copy; {new Date().getFullYear()} DrillThru. All rights reserved.
               </p>
-              <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
-                <Link href="/#services" className="transition-colors hover:text-foreground">Services</Link>
-                <Link href="/#about" className="transition-colors hover:text-foreground">About</Link>
+              <div className="flex flex-wrap items-center justify-center gap-x-6 text-sm text-muted-foreground">
+                <Link href="/" className="inline-block py-2 transition-colors hover:text-foreground">Home</Link>
+                <Link href="/#services" className="inline-block py-2 transition-colors hover:text-foreground">Services</Link>
+                <Link href="/#about" className="inline-block py-2 transition-colors hover:text-foreground">About</Link>
+                <Link href="/blog" className="inline-block py-2 transition-colors hover:text-foreground">Blog</Link>
+                <Link href="/#contact" className="inline-block py-2 transition-colors hover:text-foreground">Contact</Link>
               </div>
             </div>
           </div>

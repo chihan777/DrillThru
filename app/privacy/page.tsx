@@ -1,21 +1,31 @@
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
+import { getSiteSettings } from "@/app/actions/settings"
+import { Footer } from "@/components/footer"
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo"
+
+export const revalidate = 86400 // picks up address/email changes from site settings
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | DrillThru",
+  title: "Privacy Policy",
   description: "Learn how DrillThru collects, uses, and protects your personal information.",
   alternates: {
-    canonical: "https://www.drillthru.tech/privacy",
+    canonical: `${SITE_URL}/privacy`,
   },
   openGraph: {
     title: "Privacy Policy | DrillThru",
     description: "Learn how DrillThru collects, uses, and protects your personal information.",
-    url: "https://www.drillthru.tech/privacy",
+    url: `${SITE_URL}/privacy`,
+    images: [DEFAULT_OG_IMAGE],
   },
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const settings = await getSiteSettings()
+  const location = [settings.contactLocationLine1, settings.contactLocationLine2].filter(Boolean).join(", ")
+  const email = settings.contactEmail || "hello@drillthru.tech"
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -23,13 +33,13 @@ export default function PrivacyPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link
             href="/"
-            className="group flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
+            className="group -my-2 flex items-center gap-2 py-2 text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
             <span className="text-sm">Back to Home</span>
           </Link>
           <Link href="/" className="flex items-center gap-2">
-            <img src="/icon.jpeg" alt="DrillThru" className="h-8 w-8 rounded-lg object-cover" />
+            <img src="/logo-96.webp" width={96} height={96} alt="" className="h-8 w-8 rounded-lg object-cover" />
             <span className="text-lg font-bold tracking-tight">DrillThru</span>
           </Link>
         </div>
@@ -42,7 +52,7 @@ export default function PrivacyPage() {
             Legal
           </span>
           <h1 className="mb-3 text-4xl font-bold tracking-tight">Privacy Policy</h1>
-          <p className="text-sm text-muted-foreground">Last updated: June 10, 2026</p>
+          <p className="text-sm text-muted-foreground">Last updated: December 10, 2026</p>
         </div>
 
         {/* Content */}
@@ -85,7 +95,7 @@ export default function PrivacyPage() {
               <li>Respond to your enquiries and provide the services you request</li>
               <li>Send project updates, invoices, and service-related communications</li>
               <li>Improve our website, services, and marketing materials</li>
-              <li>Analyse site traffic and usage through Google Analytics</li>
+              <li>Analyse site traffic and usage through Google Analytics and Vercel Web Analytics</li>
               <li>Comply with legal obligations</li>
             </ul>
             <p className="mt-3">
@@ -122,7 +132,10 @@ export default function PrivacyPage() {
                 )
               </li>
               <li>
-                <strong>Vercel</strong> — for website hosting and infrastructure
+                <strong>Vercel</strong> — for website hosting, infrastructure, and Web Analytics
+              </li>
+              <li>
+                <strong>Supabase</strong> — for database hosting of enquiries submitted through our forms
               </li>
               <li>
                 <strong>Email service providers</strong> — for sending transactional emails
@@ -177,8 +190,8 @@ export default function PrivacyPage() {
             </ul>
             <p className="mt-3">
               To exercise any of these rights, email us at{" "}
-              <a href="mailto:hello@drillthru.tech" className="text-[#84cc16] hover:underline">
-                hello@drillthru.tech
+              <a href={`mailto:${email}`} className="text-[#84cc16] hover:underline">
+                {email}
               </a>
               .
             </p>
@@ -226,10 +239,10 @@ export default function PrivacyPage() {
             </p>
             <div className="mt-4 rounded-xl border border-border bg-card p-5 text-sm">
               <p className="font-semibold text-foreground">DrillThru</p>
-              <p className="mt-1 text-muted-foreground">Thamel, Kathmandu, Nepal</p>
+              <p className="mt-1 text-muted-foreground">{location}</p>
               <p className="mt-1">
-                <a href="mailto:hello@drillthru.tech" className="text-[#84cc16] hover:underline">
-                  hello@drillthru.tech
+                <a href={`mailto:${email}`} className="text-[#84cc16] hover:underline">
+                  {email}
                 </a>
               </p>
               <p className="mt-1">
@@ -247,6 +260,7 @@ export default function PrivacyPage() {
           <Link href="/" className="hover:text-[#84cc16]">Back to Home</Link>
         </div>
       </main>
+      <Footer />
     </div>
   )
 }

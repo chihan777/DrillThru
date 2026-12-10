@@ -85,7 +85,8 @@
 }
 
 @theme inline {
-  --font-sans: 'Inter', 'Geist', 'Geist Fallback', system-ui, sans-serif;
+  /* 'Inter Fallback' is next/font's size-adjusted local fallback: avoids layout shift while Inter loads. */
+  --font-sans: 'Inter', 'Inter Fallback', system-ui, sans-serif;
   --font-mono: 'Geist Mono', 'Geist Mono Fallback', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -220,6 +221,9 @@
   pointer-events: none;
   opacity: 0.03;
   z-index: 1000;
+  /* Tile the noise: rasterising feTurbulence once per 200px tile is far cheaper
+     than once over the whole viewport (noticeable on low-end phones). */
+  background-size: 200px 200px;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
 }
 
@@ -480,3 +484,60 @@
 .admin-gradient-bg ::-webkit-scrollbar-track { background: #f0f5e8; }
 .admin-gradient-bg ::-webkit-scrollbar-thumb { background: #c5e091; border-radius: 3px; }
 .admin-gradient-bg ::-webkit-scrollbar-thumb:hover { background: #84cc16; }
+
+/* ── Hero (CSS-only motion; replaces framer-motion so the headline paints immediately) ── */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hero-slide {
+  from { transform: translateY(24px); }
+  to { transform: none; }
+}
+@keyframes hero-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
+}
+.hero-rise { animation: hero-rise 0.6s ease-out both; }
+.hero-slide { animation: hero-slide 0.6s ease-out both; }
+.hero-bob { animation: hero-bob 1.5s ease-in-out infinite; }
+
+/* Scroll parallax where scroll-driven animations are supported (Chrome/Edge,
+   Safari 26+); elsewhere the hero is simply static. No JS scroll listeners. */
+@supports (animation-timeline: scroll()) {
+  @keyframes hero-orb-a { to { transform: translateY(50%); } }
+  @keyframes hero-orb-b { to { transform: translateY(30%); } }
+  @keyframes hero-fade-out { to { opacity: 0; transform: scale(0.95); } }
+  .hero-orb-a, .hero-orb-b {
+    animation: linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100svh;
+  }
+  .hero-orb-a { animation-name: hero-orb-a; }
+  .hero-orb-b { animation-name: hero-orb-b; }
+  .hero-content {
+    animation: hero-fade-out linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 50svh;
+  }
+}
+
+/* Section entrance: fade/slide in as an element scrolls into view. Pure CSS
+   (scroll-driven animation), so it needs no JavaScript and content is never
+   hidden: browsers without support just show it immediately. */
+@supports (animation-timeline: view()) {
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(32px); }
+    to { opacity: 1; transform: none; }
+  }
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise, .hero-slide, .hero-bob,
+  .hero-orb-a, .hero-orb-b, .hero-content, .reveal { animation: none !important; }
+}

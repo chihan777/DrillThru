@@ -13,7 +13,7 @@ export default async function SignInPage() {
   const session = await auth.api.getSession({ headers: await headers() })
 
   if (session?.user) {
-    redirect("/admin")
+    redirect("/dipendra")
   }
 
   return <AuthForm mode="sign-in" />

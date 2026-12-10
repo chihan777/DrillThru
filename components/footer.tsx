@@ -1,23 +1,17 @@
 import Link from "next/link"
 import { Facebook, Twitter, Linkedin, Instagram } from "lucide-react"
+import { asc, eq } from "drizzle-orm"
 import { getSiteSettings } from "@/app/actions/settings"
+import { db } from "@/lib/db"
+import { servicePages } from "@/lib/db/schema"
 import { WhatsAppIcon } from "./whatsapp-icon"
 
 const footerLinks = {
-  services: [
-    { label: "Web Design & Development", href: "#services" },
-    { label: "SEO Services Nepal", href: "#services" },
-    { label: "Digital Marketing", href: "#services" },
-    { label: "Google Ads Management", href: "#services" },
-    { label: "Meta Ads (Facebook & Instagram)", href: "#services" },
-    { label: "Brand Identity Design", href: "#services" },
-  ],
   company: [
-    { label: "About Us", href: "#about" },
-    { label: "Our Work", href: "#work" },
-    { label: "Testimonials", href: "#testimonials" },
+    { label: "About Us", href: "/#about" },
+    { label: "Our Work", href: "/#work" },
     { label: "Blog", href: "/blog" },
-    { label: "Contact", href: "#contact" },
+    { label: "Contact", href: "/#contact" },
   ],
   legal: [
     { label: "Privacy Policy", href: "/privacy" },
@@ -25,8 +19,25 @@ const footerLinks = {
   ],
 }
 
+/** Footer service links point at the real service pages (crawlable internal links). */
+async function getServiceLinks() {
+  try {
+    const rows = await db
+      .select({ title: servicePages.title, slug: servicePages.slug })
+      .from(servicePages)
+      .where(eq(servicePages.published, true))
+      .orderBy(asc(servicePages.order), asc(servicePages.id))
+    if (rows.length) {
+      return rows.map((r) => ({ label: r.title.replace(/\s+in Nepal$/i, ""), href: `/services/${r.slug}` }))
+    }
+  } catch {
+    // DB unavailable – fall back to the services section
+  }
+  return [{ label: "All Services", href: "/#services" }]
+}
+
 export async function Footer() {
-  const settings = await getSiteSettings()
+  const [settings, serviceLinks] = await Promise.all([getSiteSettings(), getServiceLinks()])
 
   const socialLinks = [
     { icon: Facebook, href: settings.facebookUrl, label: "Facebook" },
@@ -45,7 +56,7 @@ export async function Footer() {
           {/* Brand */}
           <div className="lg:col-span-1">
             <Link href="/" className="mb-4 inline-flex items-center gap-2">
-              <img src="/icon.jpeg" alt="DrillThru" className="h-10 w-10 rounded-lg object-cover" />
+              <img src="/logo-96.webp" width={96} height={96} alt="" className="h-10 w-10 rounded-lg object-cover" />
               <span className="text-xl font-bold tracking-tight">DrillThru</span>
             </Link>
             <p className="mb-6 text-sm text-muted-foreground">
@@ -53,7 +64,7 @@ export async function Footer() {
             </p>
             {/* Social Links */}
             <div className="flex gap-4">
-              {socialLinks.map((social) => (
+              {socialLinks.filter((social) => social.href?.trim()).map((social) => (
                 <a
                   key={social.label}
                   href={social.href}
@@ -70,13 +81,13 @@ export async function Footer() {
 
           {/* Services */}
           <div>
-            <h4 className="mb-4 font-semibold">Services</h4>
-            <ul className="space-y-3">
-              {footerLinks.services.map((link) => (
+            <h2 className="mb-4 font-semibold">Services</h2>
+            <ul className="space-y-1">
+              {serviceLinks.map((link) => (
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-[#84cc16]"
+                    className="inline-block py-1 text-sm text-muted-foreground transition-colors hover:text-[#84cc16]"
                   >
                     {link.label}
                   </Link>
@@ -87,13 +98,13 @@ export async function Footer() {
 
           {/* Company */}
           <div>
-            <h4 className="mb-4 font-semibold">Company</h4>
-            <ul className="space-y-3">
+            <h2 className="mb-4 font-semibold">Company</h2>
+            <ul className="space-y-1">
               {footerLinks.company.map((link) => (
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-[#84cc16]"
+                    className="inline-block py-1 text-sm text-muted-foreground transition-colors hover:text-[#84cc16]"
                   >
                     {link.label}
                   </Link>
@@ -104,15 +115,15 @@ export async function Footer() {
 
           {/* Contact */}
           <div>
-            <h4 className="mb-4 font-semibold">Contact</h4>
-            <ul className="space-y-3 text-sm text-muted-foreground">
+            <h2 className="mb-4 font-semibold">Contact</h2>
+            <ul className="space-y-1 text-sm text-muted-foreground">
               <li>
-                <a href={`mailto:${settings.contactEmail}`} className="transition-colors hover:text-[#84cc16]">
+                <a href={`mailto:${settings.contactEmail}`} className="inline-block py-1 transition-colors hover:text-[#84cc16]">
                   {settings.contactEmail}
                 </a>
               </li>
               <li>
-                <a href={`tel:${settings.contactPhoneHref}`} className="transition-colors hover:text-[#84cc16]">
+                <a href={`tel:${settings.contactPhoneHref}`} className="inline-block py-1 transition-colors hover:text-[#84cc16]">
                   {settings.contactPhone}
                 </a>
               </li>
@@ -134,7 +145,7 @@ export async function Footer() {
               <Link
                 key={link.label}
                 href={link.href}
-                className="text-sm text-muted-foreground transition-colors hover:text-[#84cc16]"
+                className="-my-2 inline-block py-2 text-sm text-muted-foreground transition-colors hover:text-[#84cc16]"
               >
                 {link.label}
               </Link>

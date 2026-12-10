@@ -62,7 +62,7 @@ export function AdminServiceActions({ service }: { service: ServicePage }) {
           className="!border-[#e2edcf] !bg-white"
         >
           <DropdownMenuItem asChild className="!text-[#1a2e0a] hover:!bg-[#84cc16]/10">
-            <Link href={`/admin/services/${service.id}`}>
+            <Link href={`/dipendra/services/${service.id}`}>
               <Pencil className="mr-2 h-4 w-4 text-[#84cc16]" />
               Edit
             </Link>

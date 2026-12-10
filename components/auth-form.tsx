@@ -41,7 +41,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       recordLogin(userData.id, userData.name || email.split('@')[0], userData.email || email).catch(() => {})
     }
 
-    window.location.href = '/admin'
+    window.location.href = '/dipendra'
   }
 
   return (

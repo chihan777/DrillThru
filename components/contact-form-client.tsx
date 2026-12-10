@@ -1,7 +1,6 @@
 "use client"
 
-import { motion, useInView } from "framer-motion"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Send, CheckCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,8 +9,6 @@ import { Label } from "@/components/ui/label"
 import { submitContact } from "@/app/actions/contact"
 
 export function ContactFormClient() {
-  const ref = useRef<HTMLDivElement>(null)
-  const isInView = useInView(ref, { once: true, margin: "-100px" })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,13 +32,7 @@ export function ContactFormClient() {
   }
 
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, x: -50 }}
-      animate={isInView ? { opacity: 1, x: 0 } : {}}
-      transition={{ duration: 0.6, delay: 0.2 }}
-      className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_20px_50px_-25px_rgba(0,0,0,0.7)] sm:p-8"
-    >
+    <div className="reveal rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_20px_50px_-25px_rgba(0,0,0,0.7)] sm:p-8">
       {isSubmitted ? (
         <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
           <CheckCircle2 className="mb-4 h-16 w-16 text-[#84cc16]" />
@@ -119,6 +110,6 @@ export function ContactFormClient() {
           </Button>
         </form>
       )}
-    </motion.div>
+    </div>
   )
 }

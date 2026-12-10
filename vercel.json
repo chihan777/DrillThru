@@ -3,7 +3,7 @@
   "devCommand": "pnpm dev",
   "installCommand": "pnpm install",
   "framework": "nextjs",
-  "regions": ["fra1"],
+  "regions": ["syd1"],
   "git": {
     "deploymentEnabled": {
       "main": true

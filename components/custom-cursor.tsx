@@ -1,100 +1,119 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { motion } from "framer-motion"
+import { useEffect, useRef, useState } from "react"
 
+const INTERACTIVE = 'a, button, [role="button"], input, textarea, select, label'
+
+/**
+ * Desktop-only glow + dot that trail the pointer.
+ *
+ * Positions are written straight to `style.transform` inside requestAnimationFrame,
+ * so moving the mouse never re-renders React. Hover detection uses one delegated
+ * `pointerover` listener instead of attaching listeners to every link.
+ */
 export function CustomCursor() {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 })
-  const [isHovering, setIsHovering] = useState(false)
-  const [isVisible, setIsVisible] = useState(false)
+  const [enabled, setEnabled] = useState(false)
+  const glowRef = useRef<HTMLDivElement>(null)
+  const dotRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({ x: e.clientX, y: e.clientY })
-      if (!isVisible) setIsVisible(true)
+    const mq = window.matchMedia("(pointer: fine) and (min-width: 768px) and (prefers-reduced-motion: no-preference)")
+    const update = () => setEnabled(mq.matches)
+    update()
+    mq.addEventListener("change", update)
+    return () => mq.removeEventListener("change", update)
+  }, [])
+
+  useEffect(() => {
+    if (!enabled) return
+    const glow = glowRef.current
+    const dot = dotRef.current
+    if (!glow || !dot) return
+
+    let targetX = -1000
+    let targetY = -1000
+    let glowX = targetX
+    let glowY = targetY
+    let dotX = targetX
+    let dotY = targetY
+    let hovering = false
+    let frame = 0
+
+    const tick = () => {
+      // Exponential smoothing approximates the old spring easing.
+      glowX += (targetX - glowX) * 0.12
+      glowY += (targetY - glowY) * 0.12
+      dotX += (targetX - dotX) * 0.35
+      dotY += (targetY - dotY) * 0.35
+      const dotOffset = hovering ? 20 : 6
+      glow.style.transform = `translate3d(${glowX - 200}px, ${glowY - 200}px, 0)`
+      dot.style.transform = `translate3d(${dotX - dotOffset}px, ${dotY - dotOffset}px, 0)`
+      const settled = Math.abs(targetX - glowX) < 0.5 && Math.abs(targetY - glowY) < 0.5
+      frame = settled ? 0 : requestAnimationFrame(tick)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(tick)
     }
 
-    const handleMouseEnter = () => setIsVisible(true)
-    const handleMouseLeave = () => setIsVisible(false)
-
-    // Add hover detection for interactive elements
-    const handleElementHover = () => {
-      const interactiveElements = document.querySelectorAll('a, button, [role="button"], input, textarea, select')
-      
-      interactiveElements.forEach(el => {
-        el.addEventListener('mouseenter', () => setIsHovering(true))
-        el.addEventListener('mouseleave', () => setIsHovering(false))
-      })
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return
+      if (targetX === -1000) {
+        // First move: jump into place instead of flying in from the corner.
+        glowX = dotX = e.clientX
+        glowY = dotY = e.clientY
+      }
+      targetX = e.clientX
+      targetY = e.clientY
+      glow.style.opacity = "1"
+      dot.style.opacity = "1"
+      schedule()
+    }
+    const onOver = (e: PointerEvent) => {
+      const next = Boolean((e.target as Element | null)?.closest?.(INTERACTIVE))
+      if (next !== hovering) {
+        hovering = next
+        dot.dataset.hover = String(next)
+        schedule()
+      }
+    }
+    const onLeave = () => {
+      glow.style.opacity = "0"
+      dot.style.opacity = "0"
     }
 
-    window.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('mouseenter', handleMouseEnter)
-    document.addEventListener('mouseleave', handleMouseLeave)
-    
-    // Run after a short delay to ensure DOM is ready
-    setTimeout(handleElementHover, 100)
-
-    // Re-run on route changes
-    const observer = new MutationObserver(() => {
-      handleElementHover()
-    })
-    observer.observe(document.body, { childList: true, subtree: true })
-
+    window.addEventListener("pointermove", onMove, { passive: true })
+    document.addEventListener("pointerover", onOver, { passive: true })
+    document.documentElement.addEventListener("pointerleave", onLeave)
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseenter', handleMouseEnter)
-      document.removeEventListener('mouseleave', handleMouseLeave)
-      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.removeEventListener("pointermove", onMove)
+      document.removeEventListener("pointerover", onOver)
+      document.documentElement.removeEventListener("pointerleave", onLeave)
     }
-  }, [isVisible])
+  }, [enabled])
 
-  // Only render on desktop
-  if (typeof window !== 'undefined' && window.innerWidth < 768) {
-    return null
-  }
+  if (!enabled) return null
 
   return (
     <>
       {/* Glow effect */}
-      <motion.div
-        className="pointer-events-none fixed z-50 hidden md:block"
-        animate={{
-          x: mousePosition.x - 200,
-          y: mousePosition.y - 200,
-          opacity: isVisible ? 1 : 0,
-        }}
-        transition={{
-          type: "spring",
-          damping: 30,
-          stiffness: 200,
-          mass: 0.5,
-        }}
+      <div
+        ref={glowRef}
+        aria-hidden
+        className="pointer-events-none fixed left-0 top-0 z-50 opacity-0 transition-opacity duration-300 will-change-transform"
       >
         <div className="h-[400px] w-[400px] rounded-full bg-primary/10 blur-[100px]" />
-      </motion.div>
+      </div>
 
       {/* Cursor dot */}
-      <motion.div
-        className="pointer-events-none fixed z-[100] hidden md:block"
-        animate={{
-          x: mousePosition.x - (isHovering ? 20 : 6),
-          y: mousePosition.y - (isHovering ? 20 : 6),
-          scale: isHovering ? 1 : 1,
-          opacity: isVisible ? 1 : 0,
-        }}
-        transition={{
-          type: "spring",
-          damping: 25,
-          stiffness: 300,
-          mass: 0.3,
-        }}
+      <div
+        ref={dotRef}
+        aria-hidden
+        data-hover="false"
+        className="group pointer-events-none fixed left-0 top-0 z-[100] opacity-0 transition-opacity duration-300 will-change-transform"
       >
-        <div 
-          className={`rounded-full border-2 border-primary transition-all duration-200 ${
-            isHovering ? 'h-10 w-10 bg-primary/20' : 'h-3 w-3 bg-primary'
-          }`}
-        />
-      </motion.div>
+        <div className="h-3 w-3 rounded-full border-2 border-primary bg-primary transition-all duration-200 group-data-[hover=true]:h-10 group-data-[hover=true]:w-10 group-data-[hover=true]:bg-primary/20" />
+      </div>
     </>
   )
 }

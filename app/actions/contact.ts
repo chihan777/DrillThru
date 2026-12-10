@@ -68,7 +68,7 @@ export async function toggleEnquiryRead(id: number, read: boolean) {
       .set({ read })
       .where(eq(contactSubmissions.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: read ? "Marked Read" : "Marked Unread", target: "Enquiry", details: `${read ? "Marked read" : "Marked unread"} enquiry #${id}` })
-    revalidatePath("/admin/enquiries")
+    revalidatePath("/dipendra/enquiries")
     return { success: true }
   } catch (error) {
     console.error("Toggle enquiry read error:", error)
@@ -81,7 +81,7 @@ export async function deleteEnquiry(id: number) {
     const u = await requireAuth()
     await db.delete(contactSubmissions).where(eq(contactSubmissions.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "Enquiry", details: `Deleted enquiry #${id}` })
-    revalidatePath("/admin/enquiries")
+    revalidatePath("/dipendra/enquiries")
     return { success: true }
   } catch (error) {
     console.error("Delete enquiry error:", error)

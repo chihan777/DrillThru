@@ -29,8 +29,8 @@ const nextConfig = {
     ]
     return [
       { source: "/:path*", headers: securityHeaders },
-      { source: "/admin", headers: adminHeaders },
-      { source: "/admin/:path*", headers: adminHeaders },
+      { source: "/dipendra", headers: adminHeaders },
+      { source: "/dipendra/:path*", headers: adminHeaders },
       { source: "/louda/:path*", headers: adminHeaders },
     ]
   },

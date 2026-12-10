@@ -8,15 +8,17 @@ import { TestimonialsSection } from "@/components/testimonials-section"
 import { ContactSection } from "@/components/contact-section"
 import { Footer } from "@/components/footer"
 import type { Metadata } from "next"
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo"
 
 export const revalidate = 86400 // 24 hours
 
 export const metadata: Metadata = {
   alternates: {
-    canonical: "https://www.drillthru.tech",
+    canonical: SITE_URL,
   },
   openGraph: {
-    url: "https://www.drillthru.tech",
+    url: SITE_URL,
+    images: [DEFAULT_OG_IMAGE],
   },
 }
 

@@ -47,7 +47,7 @@ export function AdminProjectList({ projects: initial }: { projects: Project[] })
         </div>
         <h3 className="mb-2 text-lg font-semibold text-[#1a2e0a]">No projects yet</h3>
         <p className="mb-6 text-sm text-[#6b7f5e]">Create your first showcase project</p>
-        <Link href="/admin/projects/new" className="admin-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm">
+        <Link href="/dipendra/projects/new" className="admin-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm">
           <Plus className="h-4 w-4" />
           Create Project
         </Link>

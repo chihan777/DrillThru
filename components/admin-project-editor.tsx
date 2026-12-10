@@ -111,7 +111,7 @@ export function AdminProjectEditor({ project }: Props) {
       : await createProject(fd)
 
     if (res.success) {
-      router.push("/admin/projects")
+      router.push("/dipendra/projects")
       router.refresh()
     } else {
       setError(res.error || "Failed to save project.")
@@ -122,7 +122,7 @@ export function AdminProjectEditor({ project }: Props) {
   return (
     <div>
       <div className="mb-8">
-        <Link href="/admin/projects" className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#65a30d] hover:text-[#84cc16]">
+        <Link href="/dipendra/projects" className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#65a30d] hover:text-[#84cc16]">
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Projects
         </Link>
@@ -234,7 +234,7 @@ export function AdminProjectEditor({ project }: Props) {
               {saving ? "Saving..." : isEditing ? "Update Project" : "Create Project"}
             </button>
             <Link
-              href="/admin/projects"
+              href="/dipendra/projects"
               className="flex items-center gap-1.5 rounded-lg border border-[#d4e4bc] px-4 py-2.5 text-xs font-medium text-[#1a2e0a] hover:bg-white"
             >
               <X className="h-3.5 w-3.5" />

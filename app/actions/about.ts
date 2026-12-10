@@ -73,7 +73,7 @@ export async function saveAboutSettings(data: Record<string, string>) {
 
   await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "About Settings", details: `Updated ${Object.keys(data).length} about settings` })
 
-  revalidatePath("/admin/about")
+  revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
   return { success: true }
 }
@@ -115,7 +115,7 @@ export async function createValue(formData: FormData) {
   try {
     await db.insert(aboutValues).values({ icon, title, description, order: nextOrder })
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Created", target: "About Value", details: `Created value: ${title}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -138,7 +138,7 @@ export async function updateValue(id: number, formData: FormData) {
   try {
     await db.update(aboutValues).set({ icon, title, description }).where(eq(aboutValues.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "About Value", details: `Updated value: ${title}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -153,7 +153,7 @@ export async function deleteValue(id: number) {
   try {
     await db.delete(aboutValues).where(eq(aboutValues.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "About Value", details: `Deleted value #${id}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -209,7 +209,7 @@ export async function createTeamMember(formData: FormData) {
       order: nextOrder,
     })
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Created", target: "Team Member", details: `Added team member: ${name}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -246,7 +246,7 @@ export async function updateTeamMember(id: number, formData: FormData) {
       image: image || null,
     }).where(eq(aboutTeam.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "Team Member", details: `Updated team member: ${name}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -261,7 +261,7 @@ export async function deleteTeamMember(id: number) {
   try {
     await db.delete(aboutTeam).where(eq(aboutTeam.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "Team Member", details: `Deleted team member #${id}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -313,7 +313,7 @@ export async function createProject(formData: FormData) {
       order: nextOrder,
     })
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Created", target: "Project", details: `Created project: ${title}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -346,7 +346,7 @@ export async function updateProject(id: number, formData: FormData) {
       color: color || "from-blue-500/20 to-purple-500/20",
     }).where(eq(projects.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "Project", details: `Updated project: ${title}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -361,7 +361,7 @@ export async function deleteProject(id: number) {
   try {
     await db.delete(projects).where(eq(projects.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "Project", details: `Deleted project #${id}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -412,7 +412,7 @@ export async function createTestimonial(formData: FormData) {
       order: nextOrder,
     })
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Created", target: "Testimonial", details: `Created testimonial from: ${name}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -445,7 +445,7 @@ export async function updateTestimonial(id: number, formData: FormData) {
       image: image || null,
     }).where(eq(testimonials.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "Testimonial", details: `Updated testimonial from: ${name}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {
@@ -460,7 +460,7 @@ export async function deleteTestimonial(id: number) {
   try {
     await db.delete(testimonials).where(eq(testimonials.id, id))
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "Testimonial", details: `Deleted testimonial #${id}` })
-    revalidatePath("/admin/about")
+    revalidatePath("/dipendra/about")
     revalidatePath("/", "page")
     return { success: true }
   } catch (error) {

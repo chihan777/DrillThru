@@ -80,7 +80,7 @@ export async function createPost(formData: FormData) {
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Created", target: "Blog Post", details: `Created post: ${title}` })
 
-    revalidatePath("/admin")
+    revalidatePath("/dipendra")
     revalidatePath("/blog")
     revalidatePath("/sitemap.xml")
     
@@ -123,9 +123,10 @@ export async function updatePost(id: number, formData: FormData) {
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "Blog Post", details: `Updated post: ${title}` })
 
-    revalidatePath("/admin")
+    revalidatePath("/dipendra")
     revalidatePath("/blog")
     revalidatePath(`/blog/${(await getPost(id))?.slug}`)
+    revalidatePath("/blog/[slug]", "page") // also refreshes the old URL if the slug changed
     revalidatePath("/sitemap.xml")
     
     return { success: true }
@@ -145,8 +146,9 @@ export async function deletePost(id: number) {
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "Blog Post", details: `Deleted post #${id}` })
 
-    revalidatePath("/admin")
+    revalidatePath("/dipendra")
     revalidatePath("/blog")
+    revalidatePath("/blog/[slug]", "page") // unpublished/deleted posts must drop out of the ISR cache
     revalidatePath("/sitemap.xml")
     
     return { success: true }
@@ -167,8 +169,9 @@ export async function togglePublished(id: number, published: boolean) {
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: published ? "Published" : "Unpublished", target: "Blog Post", details: `${published ? "Published" : "Unpublished"} post #${id}` })
 
-    revalidatePath("/admin")
+    revalidatePath("/dipendra")
     revalidatePath("/blog")
+    revalidatePath("/blog/[slug]", "page") // unpublished/deleted posts must drop out of the ISR cache
     revalidatePath("/sitemap.xml")
     
     return { success: true }
