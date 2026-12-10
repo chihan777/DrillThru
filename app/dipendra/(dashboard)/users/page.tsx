@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation"
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
 import { Sparkles, Users, Clock, Monitor, Globe, CheckCircle2, Circle, UserCheck, Smartphone } from "lucide-react"
 import { getAllUsers, getActiveSessions, getLoginHistory } from "@/app/actions/audit"
 
@@ -37,6 +40,11 @@ function parseUserAgent(ua: string | null): { browser: string; device: string } 
 }
 
 export default async function AdminUsersPage() {
+  // The layout 404s signed-out visitors, but pages render in parallel with it:
+  // bail out here too so the audit actions don't throw "Unauthorized" into the logs.
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) notFound()
+
   const [users, activeSessions, loginHistoryData] = await Promise.all([
     getAllUsers(),
     getActiveSessions(),

@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation"
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
 import { Sparkles, Activity, Clock, MapPin, Users } from "lucide-react"
 import { getActivityLogs } from "@/app/actions/audit"
 
@@ -36,6 +39,11 @@ function getActionColor(action: string) {
 }
 
 export default async function AdminActivityPage() {
+  // The layout 404s signed-out visitors, but pages render in parallel with it:
+  // bail out here too so the audit actions don't throw "Unauthorized" into the logs.
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) notFound()
+
   const logs = await getActivityLogs(200)
 
   return (

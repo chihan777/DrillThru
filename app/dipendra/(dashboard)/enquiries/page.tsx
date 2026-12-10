@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation"
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
 import { Sparkles, MessageSquare, Mail, MailOpen, Calendar, Building2 } from "lucide-react"
 import { AdminEnquiryActions } from "@/components/admin-enquiry-actions"
 import { getEnquiries } from "@/app/actions/contact"
@@ -24,6 +27,11 @@ function timeAgo(date: Date) {
 }
 
 export default async function AdminEnquiriesPage() {
+  // The layout 404s signed-out visitors, but pages render in parallel with it:
+  // bail out here too so getEnquiries doesn't log "Unauthorized".
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) notFound()
+
   const enquiries = await getEnquiries()
   const unreadCount = enquiries.filter((e) => !e.read).length
   const readCount = enquiries.filter((e) => e.read).length
