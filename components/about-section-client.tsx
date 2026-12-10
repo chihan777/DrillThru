@@ -59,7 +59,7 @@ export function AboutSectionClient({ settings: dbSettings, values, team }: Props
 
         {/* Story */}
         <div className="reveal mb-20 grid gap-8 lg:grid-cols-2">
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-8 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_10px_30px_-15px_rgba(0,0,0,0.6)]">
+          <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-card p-8 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_10px_30px_-15px_rgba(0,0,0,0.6)]">
             <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#84cc16]/10 blur-3xl" />
             <h3 className="relative mb-4 text-2xl font-bold tracking-tight">{s.storyHeading}</h3>
             <div className="relative space-y-4 leading-relaxed text-muted-foreground/90">
@@ -74,7 +74,7 @@ export function AboutSectionClient({ settings: dbSettings, values, team }: Props
               const Icon = ICON_MAP[value.icon] || Target
               return (
                 <div key={value.title} className="reveal">
-                <div data-tilt="10" className="group relative h-full rounded-xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#84cc16]/40 hover:shadow-[0_15px_35px_-20px_rgba(132,204,22,0.4)]">
+                <div data-tilt="10" className="group relative h-full rounded-xl border border-white/[0.08] bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#84cc16]/40 hover:shadow-[0_15px_35px_-20px_rgba(132,204,22,0.4)]">
                   <div className="mb-3 inline-flex rounded-lg border border-[#84cc16]/20 bg-[#84cc16]/10 p-2.5 transition-transform duration-300 group-hover:scale-110">
                     <Icon className="h-5 w-5 text-[#84cc16]" />
                   </div>
@@ -93,7 +93,7 @@ export function AboutSectionClient({ settings: dbSettings, values, team }: Props
             <h3 className="mb-8 text-center text-2xl font-bold">{s.teamHeading}</h3>
             <div className="flex flex-wrap justify-center gap-6">
               {team.map((member, index) => (
-                <div key={member.name} className="reveal group w-full text-center sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
+                <div key={member.name} className="reveal group card-solid w-full p-6 text-center transition-colors duration-300 hover:border-[#84cc16]/40 sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
                   <div data-tilt="16" className="relative mx-auto mb-4 h-32 w-32 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#84cc16]/20 to-accent/20 shadow-lg transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#84cc16]/50 group-hover:shadow-[0_20px_40px_-20px_rgba(132,204,22,0.5)]">
                     <img
                       src={normalizeImageSrc(member.image) ?? "/placeholder-user.jpg"}

@@ -113,7 +113,7 @@ export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
             )
 
             const cardClass =
-              "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_10px_30px_-15px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#84cc16]/40 hover:shadow-[0_1px_0_0_rgba(132,204,22,0.15)_inset,0_25px_55px_-20px_rgba(132,204,22,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#84cc16]/60"
+              "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-card shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_10px_30px_-15px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#84cc16]/40 hover:shadow-[0_1px_0_0_rgba(132,204,22,0.15)_inset,0_25px_55px_-20px_rgba(132,204,22,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#84cc16]/60"
 
             return (
               <div key={project.id} className="reveal">

@@ -68,7 +68,7 @@ export async function ServicesSection() {
             const Icon = ICON_MAP[service.icon] || Globe
             return (
               <Link key={service.id} href={`/services/${service.slug}`} className="group block focus-visible:outline-none">
-                <div data-tilt="8" className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_10px_30px_-15px_rgba(0,0,0,0.6)] transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#84cc16]/40 group-hover:shadow-[0_1px_0_0_rgba(132,204,22,0.15)_inset,0_25px_55px_-20px_rgba(132,204,22,0.35)] group-focus-visible:ring-2 group-focus-visible:ring-[#84cc16]/60 sm:p-7">
+                <div data-tilt="8" className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-card p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_10px_30px_-15px_rgba(0,0,0,0.6)] transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#84cc16]/40 group-hover:shadow-[0_1px_0_0_rgba(132,204,22,0.15)_inset,0_25px_55px_-20px_rgba(132,204,22,0.35)] group-focus-visible:ring-2 group-focus-visible:ring-[#84cc16]/60 sm:p-7">
                   {/* Top accent line — sweeps in on hover */}
                   <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#84cc16] via-[#a3e635] to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 

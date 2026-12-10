@@ -92,7 +92,7 @@ export function HeroSection() {
         {/* Stats */}
         <div
           style={{ animationDelay: "400ms" }}
-          className="hero-rise mt-16 grid w-full max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02] backdrop-blur-sm sm:mt-20 sm:grid-cols-4"
+          className="hero-rise mt-16 grid w-full max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)] sm:mt-20 sm:grid-cols-4"
         >
           {[
             { value: "50+", label: "Projects Delivered" },
@@ -100,7 +100,7 @@ export function HeroSection() {
             { value: "3x", label: "Average ROI" },
             { value: "24/7", label: "Support" },
           ].map((stat, index) => (
-            <div key={index} className="bg-background/40 px-4 py-5 text-center transition-colors hover:bg-[#84cc16]/[0.06]">
+            <div key={index} className="bg-card px-4 py-5 text-center transition-colors hover:bg-[#84cc16]/[0.06]">
               <div className="text-3xl font-bold text-[#84cc16] md:text-4xl">
                 {stat.value}
               </div>

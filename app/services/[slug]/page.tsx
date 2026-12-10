@@ -360,7 +360,7 @@ export default async function ServicePage({ params }: PageProps) {
         {/* ── Content Section ── */}
         <section className="relative border-t border-border">
           <div className="mx-auto max-w-3xl px-6 py-14 md:py-20">
-            <div className="service-article prose prose-invert prose-lg mx-auto max-w-none text-left prose-headings:font-bold prose-headings:tracking-tight prose-h2:mt-14 prose-h2:mb-5 prose-h2:text-2xl prose-h2:md:text-3xl prose-h3:mt-10 prose-h3:text-xl prose-p:text-[15px] prose-p:leading-8 prose-p:text-muted-foreground md:prose-p:text-base prose-a:text-[#84cc16] prose-a:no-underline hover:prose-a:underline prose-strong:text-foreground prose-code:text-[#84cc16] prose-pre:bg-card prose-pre:border prose-pre:border-border prose-blockquote:border-l-2 prose-blockquote:border-[#84cc16]/40 prose-blockquote:bg-[#111827]/80 prose-blockquote:px-6 prose-blockquote:py-4 prose-img:rounded-2xl prose-img:border prose-img:border-border">
+            <div className="service-article card-solid prose prose-invert prose-lg mx-auto max-w-none p-6 sm:p-10 text-left prose-headings:font-bold prose-headings:tracking-tight prose-h2:mt-14 prose-h2:mb-5 prose-h2:text-2xl prose-h2:md:text-3xl prose-h3:mt-10 prose-h3:text-xl prose-p:text-[15px] prose-p:leading-8 prose-p:text-muted-foreground md:prose-p:text-base prose-a:text-[#84cc16] prose-a:no-underline hover:prose-a:underline prose-strong:text-foreground prose-code:text-[#84cc16] prose-pre:bg-card prose-pre:border prose-pre:border-border prose-blockquote:border-l-2 prose-blockquote:border-[#84cc16]/40 prose-blockquote:bg-[#111827]/80 prose-blockquote:px-6 prose-blockquote:py-4 prose-img:rounded-2xl prose-img:border prose-img:border-border">
               {service.content.trim().startsWith("<") ? (
                 <SanitizedHTML html={service.content} />
               ) : (
@@ -447,7 +447,7 @@ export default async function ServicePage({ params }: PageProps) {
         {/* ── CTA Section ── */}
         <section className="relative border-t border-border py-14 md:py-16">
           <div className="mx-auto max-w-4xl px-6">
-            <div className="relative overflow-hidden rounded-2xl border border-[#84cc16]/20 bg-gradient-to-br from-[#84cc16]/5 via-card to-[#84cc16]/[0.02] p-8 text-center md:p-14">
+            <div className="relative overflow-hidden rounded-2xl border border-[#84cc16]/20 bg-card p-8 text-center md:p-14">
               {/* Decorative elements */}
               <div className="pointer-events-none absolute -top-20 -right-20 h-60 w-60 rounded-full bg-[#84cc16]/5 blur-[80px]" />
               <div className="pointer-events-none absolute -bottom-20 -left-20 h-60 w-60 rounded-full bg-[#84cc16]/5 blur-[80px]" />

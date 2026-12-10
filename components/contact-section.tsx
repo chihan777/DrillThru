@@ -31,8 +31,8 @@ export async function ContactSection() {
           <ContactFormClient />
 
           {/* Contact Info */}
-          <div className="space-y-8">
-            <div>
+          <div className="space-y-6">
+            <div className="card-solid p-6 sm:p-8">
               <h3 className="mb-6 text-2xl font-bold">Contact Information</h3>
               <div className="space-y-6">
                 <div className="flex items-start gap-4">
@@ -81,7 +81,7 @@ export async function ContactSection() {
             </div>
 
             {/* Business Hours */}
-            <div className="rounded-xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset]">
+            <div className="rounded-xl border border-white/[0.08] bg-card p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset]">
               <h4 className="mb-4 font-semibold">Business Hours</h4>
               <div className="space-y-2 text-sm text-muted-foreground">
                 <div className="flex justify-between">
@@ -98,7 +98,7 @@ export async function ContactSection() {
             </div>
 
             {/* Quick Response */}
-            <div className="rounded-xl border border-[#84cc16]/30 bg-[#84cc16]/5 p-6">
+            <div className="rounded-2xl border border-[#84cc16]/30 bg-card p-6">
               <h4 className="mb-2 font-semibold text-[#84cc16]">{settings.quickResponseTitle}</h4>
               <p className="text-sm text-muted-foreground">
                 {settings.quickResponseText}

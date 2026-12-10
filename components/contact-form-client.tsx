@@ -32,7 +32,7 @@ export function ContactFormClient() {
   }
 
   return (
-    <div className="reveal rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_20px_50px_-25px_rgba(0,0,0,0.7)] sm:p-8">
+    <div className="reveal rounded-2xl border border-white/[0.08] bg-card p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_20px_50px_-25px_rgba(0,0,0,0.7)] sm:p-8">
       {isSubmitted ? (
         <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
           <CheckCircle2 className="mb-4 h-16 w-16 text-[#84cc16]" />

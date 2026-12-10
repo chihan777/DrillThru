@@ -8,7 +8,7 @@
   /* DrillThru Dark Theme with Electric Blue Accent */
   --background: oklch(0.08 0.01 260);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.12 0.01 260);
+  --card: oklch(0.15 0.012 260);
   --card-foreground: oklch(0.98 0 0);
   --popover: oklch(0.12 0.01 260);
   --popover-foreground: oklch(0.98 0 0);
@@ -52,7 +52,7 @@
 .dark {
   --background: oklch(0.08 0.01 260);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.12 0.01 260);
+  --card: oklch(0.15 0.012 260);
   --card-foreground: oklch(0.98 0 0);
   --popover: oklch(0.12 0.01 260);
   --popover-foreground: oklch(0.98 0 0);
@@ -227,6 +227,29 @@
      than once over the whole viewport (noticeable on low-end phones). */
   background-size: 200px 200px;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+/* ── Solid content cards ──
+   One shared card look for every content block on the public pages: solid
+   card background, hairline border, soft drop shadow. Declared with @utility
+   so Tailwind variants (hover borders, padding) can still adjust it. */
+@utility card-solid {
+  background-color: var(--card);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 1rem;
+  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -24px rgb(0 0 0 / 0.8);
+}
+/* Legal pages: every numbered section becomes its own card. */
+@utility legal-cards {
+  & > section {
+    background-color: var(--card);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 1rem;
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -24px rgb(0 0 0 / 0.8);
+    padding: 1.5rem 1.75rem;
+  }
+  & > section > :first-child { margin-top: 0; }
+  & > section > :last-child { margin-bottom: 0; }
 }
 
 /* ── Admin Panel Green Theme ────────────────────────────────────────────── */

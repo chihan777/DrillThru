@@ -56,7 +56,7 @@ export default async function TermsPage() {
         </div>
 
         {/* Content */}
-        <div className="space-y-10 text-[15px] leading-relaxed text-foreground/80">
+        <div className="legal-cards space-y-5 text-[15px] leading-relaxed text-foreground/80">
 
           <section>
             <p>

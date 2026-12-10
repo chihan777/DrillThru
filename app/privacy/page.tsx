@@ -56,7 +56,7 @@ export default async function PrivacyPage() {
         </div>
 
         {/* Content */}
-        <div className="prose prose-neutral dark:prose-invert max-w-none space-y-10 text-[15px] leading-relaxed text-foreground/80">
+        <div className="legal-cards prose prose-invert max-w-none space-y-5 text-[15px] leading-relaxed text-foreground/80">
 
           <section>
             <p>
