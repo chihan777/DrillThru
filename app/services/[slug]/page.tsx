@@ -50,8 +50,10 @@ export async function generateStaticParams() {
  * can never create a redirect loop.
  */
 const SLUG_ALIASES: Record<string, string[]> = {
-  "web-design-development": ["web-design-evelopment"],
+  // The DB slug was "web-design-evelopment" (typo) until Dec 2026; keep the old
+  // URL redirecting to the corrected one.
   "web-design-evelopment": ["web-design-development"],
+  "web-design-development": ["web-design-evelopment"],
   "seo-services": ["seo-services-in-nepal"],
   "digital-marketing": ["digital-marketing-agency-in-nepal"],
   "brand-identity-design": ["brand-identity-logo-design-in-nepal"],
