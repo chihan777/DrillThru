@@ -73,6 +73,12 @@ export const blogPosts = pgTable("blog_posts", {
   excerpt: text("excerpt").notNull(),
   content: text("content").notNull(),
   coverImage: text("coverImage"),
+  /** Alt text for the cover image (also used for og:image:alt). */
+  coverImageAlt: text("coverImageAlt"),
+  /** Main keyword the post targets. */
+  focusKeyword: text("focusKeyword"),
+  /** Comma-separated secondary keywords. */
+  secondaryKeywords: text("secondaryKeywords"),
   metaTitle: text("metaTitle"),
   metaDescription: text("metaDescription"),
   published: boolean("published").notNull().default(false),

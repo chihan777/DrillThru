@@ -2,6 +2,7 @@ import { MetadataRoute } from "next"
 import { db } from "@/lib/db"
 import { blogPosts, servicePages } from "@/lib/db/schema"
 import { eq, desc } from "drizzle-orm"
+import { imageMime, imageRef, mediaFileName, mediaSrc } from "@/lib/media"
 
 export const revalidate = 86400 // regenerate sitemap once per day
 
@@ -17,7 +18,13 @@ const SITE_URL = sanitizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL || "https://ww
 async function getPublishedSlugs() {
   try {
     return await db
-      .select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt })
+      .select({
+        id: blogPosts.id,
+        slug: blogPosts.slug,
+        updatedAt: blogPosts.updatedAt,
+        coverImage: imageRef(blogPosts.coverImage),
+        coverMime: imageMime(blogPosts.coverImage),
+      })
       .from(blogPosts)
       .where(eq(blogPosts.published, true))
       .orderBy(desc(blogPosts.createdAt))
@@ -61,12 +68,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
   ]
 
-  const blogPages: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${SITE_URL}/blog/${post.slug}`,
-    lastModified: post.updatedAt,
-    changeFrequency: "monthly" as const,
-    priority: 0.7,
-  }))
+  const blogPages: MetadataRoute.Sitemap = posts.map((post) => {
+    const cover = mediaSrc("post-cover", post.id, post.coverImage, mediaFileName(post.slug, post.coverMime))
+    return {
+      url: `${SITE_URL}/blog/${post.slug}`,
+      lastModified: post.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+      // Image sitemap entry so the cover can be found in Google Images.
+      ...(cover ? { images: [cover.startsWith("http") ? cover : `${SITE_URL}${cover}`] } : {}),
+    }
+  })
 
   const servicePageEntries: MetadataRoute.Sitemap = services.map((s) => ({
     url: `${SITE_URL}/services/${s.slug}`,

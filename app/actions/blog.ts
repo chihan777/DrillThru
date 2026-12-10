@@ -5,7 +5,7 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { blogPosts } from "@/lib/db/schema"
-import { eq, desc } from "drizzle-orm"
+import { and, eq, desc, ne } from "drizzle-orm"
 import { logActivity } from "@/app/actions/audit"
 
 async function getUserId() {
@@ -40,6 +40,22 @@ function generateSlug(title: string): string {
     .replace(/(^-|-$)/g, "")
 }
 
+const text = (formData: FormData, key: string) => ((formData.get(key) as string | null) ?? "").trim() || null
+
+/** SEO fields shared by create and update. `coverImage` is only touched when the form sends it ("" removes it). */
+function seoFields(formData: FormData) {
+  const cover = formData.get("coverImage")
+  if (typeof cover === "string" && cover && !/^data:image\/(png|jpe?g|webp|gif|avif)[;,]/.test(cover) && !/^(https?:\/\/|\/)/.test(cover)) {
+    throw new Error("Unsupported cover image format.")
+  }
+  return {
+    coverImageAlt: text(formData, "coverImageAlt"),
+    focusKeyword: text(formData, "focusKeyword"),
+    secondaryKeywords: text(formData, "secondaryKeywords"),
+    ...(typeof cover === "string" ? { coverImage: cover || null } : {}),
+  }
+}
+
 export async function createPost(formData: FormData) {
   const u = await getUserId()
 
@@ -54,7 +70,7 @@ export async function createPost(formData: FormData) {
     return { success: false, error: "Please fill in all required fields." }
   }
 
-  const rawSlug = (formData.get("slug") as string) || generateSlug(title)
+  const rawSlug = generateSlug((formData.get("slug") as string) || title)
 
   // Check if slug exists
   const existingSlugs = await db
@@ -75,6 +91,7 @@ export async function createPost(formData: FormData) {
       content,
       metaTitle: metaTitle || title,
       metaDescription: metaDescription || excerpt,
+      ...seoFields(formData),
       published,
     }).returning({ id: blogPosts.id })
 
@@ -106,7 +123,16 @@ export async function updatePost(id: number, formData: FormData) {
   }
 
   try {
-    const newSlug = formData.get("slug") as string | null
+    const previous = await db.select({ slug: blogPosts.slug }).from(blogPosts).where(eq(blogPosts.id, id)).limit(1)
+    const newSlug = generateSlug((formData.get("slug") as string | null) || "") || null
+    if (newSlug && newSlug !== previous[0]?.slug) {
+      const taken = await db
+        .select({ id: blogPosts.id })
+        .from(blogPosts)
+        .where(and(eq(blogPosts.slug, newSlug), ne(blogPosts.id, id)))
+        .limit(1)
+      if (taken.length) return { success: false, error: `The URL slug "${newSlug}" is already used by another post.` }
+    }
     await db
       .update(blogPosts)
       .set({
@@ -116,6 +142,7 @@ export async function updatePost(id: number, formData: FormData) {
         content,
         metaTitle: metaTitle || title,
         metaDescription: metaDescription || excerpt,
+        ...seoFields(formData),
         published,
         updatedAt: new Date(),
       })
@@ -125,14 +152,16 @@ export async function updatePost(id: number, formData: FormData) {
 
     revalidatePath("/dipendra")
     revalidatePath("/blog")
-    revalidatePath(`/blog/${(await getPost(id))?.slug}`)
+    if (previous[0]?.slug) revalidatePath(`/blog/${previous[0].slug}`)
+    if (newSlug) revalidatePath(`/blog/${newSlug}`)
     revalidatePath("/blog/[slug]", "page") // also refreshes the old URL if the slug changed
     revalidatePath("/sitemap.xml")
+    revalidatePath("/llms.txt")
     
     return { success: true }
   } catch (error) {
     console.error("Update post error:", error)
-    return { success: false, error: "Failed to update post." }
+    return { success: false, error: error instanceof Error && error.message.startsWith("Unsupported") ? error.message : "Failed to update post." }
   }
 }
 
@@ -149,6 +178,7 @@ export async function deletePost(id: number) {
     revalidatePath("/dipendra")
     revalidatePath("/blog")
     revalidatePath("/blog/[slug]", "page") // unpublished/deleted posts must drop out of the ISR cache
+    revalidatePath("/llms.txt")
     revalidatePath("/sitemap.xml")
     
     return { success: true }
@@ -172,6 +202,7 @@ export async function togglePublished(id: number, published: boolean) {
     revalidatePath("/dipendra")
     revalidatePath("/blog")
     revalidatePath("/blog/[slug]", "page") // unpublished/deleted posts must drop out of the ISR cache
+    revalidatePath("/llms.txt")
     revalidatePath("/sitemap.xml")
     
     return { success: true }

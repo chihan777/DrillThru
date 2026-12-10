@@ -32,11 +32,29 @@ export function imageRef(column: AnyColumn) {
   return sql<string | null>`case when ${column} like 'data:%' then ${HASH_PREFIX} || md5(${column}) else ${column} end`
 }
 
-/** Returns a URL safe to put in `<img src>` for a stored image value, or null. */
-export function mediaSrc(kind: MediaKind, id: number, src: string | null | undefined): string | null {
+/**
+ * Returns a URL safe to put in `<img src>` for a stored image value, or null.
+ * `fileName` (e.g. "seo-cost-in-nepal.webp") is appended as a descriptive last
+ * path segment for image SEO; the media route ignores it.
+ */
+export function mediaSrc(kind: MediaKind, id: number, src: string | null | undefined, fileName?: string): string | null {
   if (!src) return null
-  if (src.startsWith(HASH_PREFIX)) return `/media/${kind}/${id}/${src.slice(HASH_PREFIX.length, HASH_PREFIX.length + 12)}`
-  if (src.startsWith("data:")) return `/media/${kind}/${id}/${mediaVersion(src)}`
+  const suffix = fileName ? `/${encodeURIComponent(fileName)}` : ""
+  if (src.startsWith(HASH_PREFIX)) return `/media/${kind}/${id}/${src.slice(HASH_PREFIX.length, HASH_PREFIX.length + 12)}${suffix}`
+  if (src.startsWith("data:")) return `/media/${kind}/${id}/${mediaVersion(src)}${suffix}`
   if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("/")) return src
   return `/${src}`
+}
+
+/** Select expression for the MIME type of a stored data URI (null for URLs/paths), without transferring the bytes. */
+export function imageMime(column: AnyColumn) {
+  return sql<string | null>`case when ${column} like 'data:%' then split_part(split_part(substr(${column}, 6, 64), ';', 1), ',', 1) end`
+}
+
+const MIME_EXT: Record<string, string> = { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg", "image/gif": "gif", "image/avif": "avif" }
+
+/** Descriptive file name for a stored image, e.g. ("seo-cost-in-nepal", "image/webp") -> "seo-cost-in-nepal.webp". */
+export function mediaFileName(base: string, mime: string | null | undefined) {
+  const ext = mime ? MIME_EXT[mime.toLowerCase()] : undefined
+  return ext ? `${base}.${ext}` : undefined
 }

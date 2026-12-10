@@ -5,8 +5,8 @@ import { blogPosts } from "@/lib/db/schema"
 import { desc, eq, getTableColumns } from "drizzle-orm"
 import type { Metadata } from "next"
 import { Footer } from "@/components/footer"
-import { DEFAULT_OG_IMAGE, SITE_URL, stripBrandSuffix } from "@/lib/seo"
-import { imageRef, mediaSrc } from "@/lib/media"
+import { DEFAULT_OG_IMAGE, SITE_URL, absoluteUrl, stripBrandSuffix } from "@/lib/seo"
+import { imageMime, imageRef, mediaFileName, mediaSrc } from "@/lib/media"
 
 export const revalidate = 86400 // 24 hours
 
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 async function getPublishedPosts() {
   try {
     return await db
-      .select({ ...getTableColumns(blogPosts), coverImage: imageRef(blogPosts.coverImage) })
+      .select({ ...getTableColumns(blogPosts), coverImage: imageRef(blogPosts.coverImage), coverMime: imageMime(blogPosts.coverImage) })
       .from(blogPosts)
       .where(eq(blogPosts.published, true))
       .orderBy(desc(blogPosts.createdAt))
@@ -56,8 +56,32 @@ function estimateReadTime(content: string) {
 export default async function BlogPage() {
   const posts = await getPublishedPosts()
 
+  // Blog + list of posts for search engines and AI assistants.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    "@id": `${SITE_URL}/blog#blog`,
+    name: "DrillThru Blog",
+    description: "Insights, tips, and strategies on web development, SEO, and digital marketing for businesses in Nepal.",
+    url: `${SITE_URL}/blog`,
+    inLanguage: "en",
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    blogPost: posts.map((post) => ({
+      "@type": "BlogPosting",
+      headline: stripBrandSuffix(post.title),
+      description: post.metaDescription || post.excerpt,
+      url: `${SITE_URL}/blog/${post.slug}`,
+      datePublished: post.createdAt.toISOString(),
+      dateModified: post.updatedAt.toISOString(),
+      ...(post.coverImage
+        ? { image: absoluteUrl(mediaSrc("post-cover", post.id, post.coverImage, mediaFileName(post.slug, post.coverMime))!) }
+        : {}),
+    })),
+  }
+
   return (
     <div className="min-h-screen bg-background">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* Header */}
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
@@ -103,9 +127,17 @@ export default async function BlogPage() {
                 className="group relative overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-[#84cc16]/50 hover:shadow-lg hover:shadow-[#84cc16]/5"
               >
                 {/* Cover Image */}
-                <div className="aspect-[16/9] overflow-hidden bg-gradient-to-br from-secondary to-card">
+                <div className="aspect-[1200/630] overflow-hidden bg-gradient-to-br from-secondary to-card">
                   {post.coverImage ? (
-                    <img src={mediaSrc("post-cover", post.id, post.coverImage)!} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    <img
+                      src={mediaSrc("post-cover", post.id, post.coverImage, mediaFileName(post.slug, post.coverMime))!}
+                      alt={(post.coverImageAlt || stripBrandSuffix(post.title)).trim()}
+                      width={1200}
+                      height={630}
+                      loading={index < 3 ? "eager" : "lazy"}
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     <div className="flex h-full items-center justify-center text-6xl font-bold text-foreground/5" aria-hidden>
                       {String(index + 1).padStart(2, "0")}
@@ -133,7 +165,7 @@ export default async function BlogPage() {
                   </h2>
 
                   {/* Excerpt */}
-                  <p className="line-clamp-2 text-sm text-muted-foreground">
+                  <p className="line-clamp-3 text-sm text-muted-foreground">
                     {post.excerpt}
                   </p>
 

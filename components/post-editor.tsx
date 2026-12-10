@@ -16,6 +16,9 @@ import {
   Globe,
   Sparkles,
   Loader2,
+  ImagePlus,
+  Trash2,
+  Link2,
 } from "lucide-react"
 import { createPost, updatePost } from "@/app/actions/blog"
 
@@ -29,9 +32,50 @@ interface Post {
   slug: string
   excerpt: string
   content: string
+  coverImage?: string | null
+  coverImageAlt?: string | null
+  focusKeyword?: string | null
+  secondaryKeywords?: string | null
   metaTitle: string | null
   metaDescription: string | null
   published: boolean
+}
+
+const COVER_WIDTH = 1200
+const COVER_HEIGHT = 630
+
+/**
+ * Crops/resizes an uploaded image to the 1200×630 social-share size and encodes
+ * it as WebP, keeping the stored data small (usually well under 150 KB).
+ */
+async function toCoverWebp(file: File): Promise<string> {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error("Could not read that image."))
+      el.src = url
+    })
+    const canvas = document.createElement("canvas")
+    canvas.width = COVER_WIDTH
+    canvas.height = COVER_HEIGHT
+    const ctx = canvas.getContext("2d")!
+    const scale = Math.max(COVER_WIDTH / img.width, COVER_HEIGHT / img.height)
+    const w = img.width * scale
+    const h = img.height * scale
+    ctx.drawImage(img, (COVER_WIDTH - w) / 2, (COVER_HEIGHT - h) / 2, w, h)
+    let quality = 0.82
+    let data = canvas.toDataURL("image/webp", quality)
+    // Keep the file under ~180 KB.
+    while (data.length * 0.75 > 180_000 && quality > 0.4) {
+      quality -= 0.1
+      data = canvas.toDataURL("image/webp", quality)
+    }
+    return data
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 interface PostEditorProps {
@@ -54,6 +98,10 @@ function analyzeSEO(data: {
   metaTitle: string
   metaDesc: string
   content: string
+  focusKeyword: string
+  slug: string
+  hasCover: boolean
+  coverAlt: string
 }): SEOAnalysis {
   const titleLength = data.metaTitle.length
   const descLength = data.metaDesc.length
@@ -104,10 +152,24 @@ function analyzeSEO(data: {
     score += 15
   }
 
-  // Keyword in title
-  if (data.title && data.title.length > 10) {
-    score += 10
+  // Focus keyword placement
+  const kw = data.focusKeyword.trim().toLowerCase()
+  if (!kw) {
+    suggestions.push("Set a focus keyword")
+  } else {
+    const firstParagraph = data.content.split(/\n\s*\n/)[0]?.toLowerCase() ?? ""
+    if (data.metaTitle.toLowerCase().includes(kw) || data.title.toLowerCase().includes(kw)) score += 4
+    else suggestions.push("Use the focus keyword in the title or meta title")
+    if (data.metaDesc.toLowerCase().includes(kw)) score += 2
+    else suggestions.push("Use the focus keyword in the meta description")
+    if (firstParagraph.includes(kw)) score += 2
+    else suggestions.push("Mention the focus keyword in the first paragraph")
   }
+  if (!data.hasCover) suggestions.push("Add a cover image (1200×630)")
+  else if (!data.coverAlt.trim()) suggestions.push("Add alt text to the cover image")
+  else score += 2
+  if (!/^#{2}\s/m.test(data.content)) suggestions.push("Structure the content with ## subheadings")
+  if (/^#\s/m.test(data.content)) suggestions.push("Don't use a single # heading in the content — the title is the H1")
 
   return {
     titleLength,
@@ -135,13 +197,44 @@ export function PostEditor({ post }: PostEditorProps) {
   const [metaTitle, setMetaTitle] = useState(post?.metaTitle ?? "")
   const [metaDescription, setMetaDescription] = useState(post?.metaDescription ?? "")
   const [published, setPublished] = useState(post?.published ?? false)
+  const [slug, setSlug] = useState(post?.slug ?? "")
+  const [slugEdited, setSlugEdited] = useState(!!post)
+  const [coverImage, setCoverImage] = useState(post?.coverImage ?? "")
+  const [coverChanged, setCoverChanged] = useState(false)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const [coverImageAlt, setCoverImageAlt] = useState(post?.coverImageAlt ?? "")
+  const [focusKeyword, setFocusKeyword] = useState(post?.focusKeyword ?? "")
+  const [secondaryKeywords, setSecondaryKeywords] = useState(post?.secondaryKeywords ?? "")
+
+  // New posts: the slug follows the title until it is edited by hand.
+  useEffect(() => {
+    if (!slugEdited) setSlug(generateSlug(title))
+  }, [title, slugEdited])
 
   const seo = analyzeSEO({
     title,
     metaTitle,
     metaDesc: metaDescription,
     content,
+    focusKeyword,
+    slug,
+    hasCover: !!coverImage,
+    coverAlt: coverImageAlt,
   })
+
+  const handleCoverFile = async (file: File | undefined) => {
+    if (!file) return
+    setCoverBusy(true)
+    setError("")
+    try {
+      setCoverImage(await toCoverWebp(file))
+      setCoverChanged(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not process that image.")
+    } finally {
+      setCoverBusy(false)
+    }
+  }
 
   // Auto-generate meta title from title if empty
   useEffect(() => {
@@ -175,8 +268,13 @@ export function PostEditor({ post }: PostEditorProps) {
       formData.append("content", content)
       formData.append("metaTitle", metaTitle || title)
       formData.append("metaDescription", metaDescription || excerpt)
-      formData.append("slug", generateSlug(title))
+      formData.append("slug", generateSlug(slug || title))
       formData.append("published", String(publish))
+      formData.append("coverImageAlt", coverImageAlt)
+      formData.append("focusKeyword", focusKeyword)
+      formData.append("secondaryKeywords", secondaryKeywords)
+      // Only send the image when it changed, so saves stay small.
+      if (coverChanged) formData.append("coverImage", coverImage)
 
       try {
         const result = post
@@ -191,6 +289,7 @@ export function PostEditor({ post }: PostEditorProps) {
                 ? "Post updated!"
                 : "Draft saved!"
           )
+          setCoverChanged(false)
           if (!post && "id" in result && result.id) {
             router.push(`/dipendra/posts/${result.id}`)
           } else {
@@ -205,7 +304,7 @@ export function PostEditor({ post }: PostEditorProps) {
         setIsSubmitting(false)
       }
     },
-    [title, excerpt, content, metaTitle, metaDescription, post, router]
+    [title, excerpt, content, metaTitle, metaDescription, slug, coverImage, coverChanged, coverImageAlt, focusKeyword, secondaryKeywords, post, router]
   )
 
   return (
@@ -368,6 +467,100 @@ export function PostEditor({ post }: PostEditorProps) {
               </label>
             </div>
 
+            {/* Cover image */}
+            <div className="admin-card p-5">
+              <h3 className="admin-heading mb-3 flex items-center gap-2 text-base">
+                <ImagePlus className="h-4 w-4 text-[#84cc16]" />
+                Cover Image
+              </h3>
+              {coverImage ? (
+                <img
+                  src={coverImage.startsWith("data:") || coverImage.startsWith("http") || coverImage.startsWith("/") ? coverImage : `/${coverImage}`}
+                  alt={coverImageAlt || "Cover preview"}
+                  className="mb-3 aspect-[1200/630] w-full rounded-lg border border-[#e2edcf] object-cover"
+                />
+              ) : (
+                <p className="admin-muted mb-3 text-xs">No cover yet. Used on the blog card, at the top of the post and when shared on social media.</p>
+              )}
+              <div className="mb-3 flex gap-2">
+                <label className="admin-btn-outline flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm">
+                  {coverBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                  {coverImage ? "Change" : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/avif"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleCoverFile(e.target.files?.[0])
+                      e.target.value = ""
+                    }}
+                  />
+                </label>
+                {coverImage && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoverImage("")
+                      setCoverChanged(true)
+                    }}
+                    className="admin-btn-outline flex items-center gap-1.5 px-3 py-1.5 text-sm"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Remove
+                  </button>
+                )}
+              </div>
+              <p className="admin-muted mb-3 text-xs">Auto-cropped to 1200×630 and saved as WebP.</p>
+              <label className="admin-label mb-1.5 block">Alt text</label>
+              <textarea
+                className="admin-textarea !min-h-[3.5rem]"
+                placeholder="Describe the image, naturally including the focus keyword"
+                value={coverImageAlt}
+                onChange={(e) => setCoverImageAlt(e.target.value)}
+                rows={2}
+              />
+              <p className="admin-muted mt-1 text-xs">{coverImageAlt.length}/125 characters</p>
+            </div>
+
+            {/* URL & keywords */}
+            <div className="admin-card p-5">
+              <h3 className="admin-heading mb-3 flex items-center gap-2 text-base">
+                <Link2 className="h-4 w-4 text-[#84cc16]" />
+                URL & Keywords
+              </h3>
+              <label className="admin-label mb-1.5 block">URL slug</label>
+              <input
+                className="admin-input mb-1.5"
+                value={slug}
+                onChange={(e) => {
+                  setSlugEdited(true)
+                  setSlug(e.target.value)
+                }}
+                onBlur={() => setSlug(generateSlug(slug || title))}
+              />
+              <p className="admin-muted mb-4 break-all text-xs">
+                /blog/{generateSlug(slug || title) || "your-post-slug"}
+                {post && post.published && generateSlug(slug) !== post.slug && (
+                  <span className="block text-amber-600">Changing the URL of a published post breaks existing links and rankings.</span>
+                )}
+              </p>
+              <label className="admin-label mb-1.5 block">Focus keyword</label>
+              <input
+                className="admin-input mb-4"
+                placeholder="e.g. seo cost in nepal"
+                value={focusKeyword}
+                onChange={(e) => setFocusKeyword(e.target.value)}
+              />
+              <label className="admin-label mb-1.5 block">Secondary keywords</label>
+              <textarea
+                className="admin-textarea !min-h-[3.5rem]"
+                placeholder="Comma-separated"
+                value={secondaryKeywords}
+                onChange={(e) => setSecondaryKeywords(e.target.value)}
+                rows={3}
+              />
+            </div>
+
             {/* SEO Panel */}
             {showSEO && (
               <div className="admin-card p-5">
@@ -475,7 +668,7 @@ export function PostEditor({ post }: PostEditorProps) {
                     {metaTitle || title || "Page Title"}
                   </p>
                   <p className="truncate text-xs text-green-700">
-                    www.drillthru.tech/blog/{post?.slug || "your-post-slug"}
+                    www.drillthru.tech/blog/{generateSlug(slug || title) || "your-post-slug"}
                   </p>
                   <p className="line-clamp-2 text-xs text-[#4d5156]">
                     {metaDescription ||

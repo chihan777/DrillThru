@@ -8,7 +8,8 @@ import Markdown from "react-markdown"
 import type { Metadata } from "next"
 import { DEFAULT_OG_IMAGE, SITE_URL, absoluteUrl, brandTitle, stripBrandSuffix } from "@/lib/seo"
 import { Footer } from "@/components/footer"
-import { imageRef, mediaSrc } from "@/lib/media"
+import { imageMime, imageRef, mediaFileName, mediaSrc } from "@/lib/media"
+import { extractFaqs, postKeywords, wordCount } from "@/lib/blog-seo"
 import { cache } from "react"
 
 // ISR: rendered once, served from cache, refreshed daily (and immediately on
@@ -35,7 +36,7 @@ interface PageProps {
 const getPost = cache(async (slug: string) => {
   try {
     const posts = await db
-      .select({ ...getTableColumns(blogPosts), coverImage: imageRef(blogPosts.coverImage) })
+      .select({ ...getTableColumns(blogPosts), coverImage: imageRef(blogPosts.coverImage), coverMime: imageMime(blogPosts.coverImage) })
       .from(blogPosts)
       .where(and(eq(blogPosts.slug, slug), eq(blogPosts.published, true)))
       .limit(1)
@@ -61,6 +62,20 @@ async function getRelatedPosts(currentSlug: string) {
   }
 }
 
+/** Cover image URL (with a descriptive file name), alt text and size for a post. */
+function coverOf(post: { id: number; slug: string; title: string; coverImage: string | null; coverImageAlt: string | null; coverMime: string | null }) {
+  if (!post.coverImage) return null
+  const src = mediaSrc("post-cover", post.id, post.coverImage, mediaFileName(post.slug, post.coverMime))
+  if (!src) return null
+  return {
+    src,
+    url: absoluteUrl(src),
+    alt: (post.coverImageAlt || stripBrandSuffix(post.title)).trim(),
+    width: 1200,
+    height: 630,
+  }
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const post = await getPost(slug)
@@ -70,29 +85,37 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const title = (post.metaTitle || post.title).trim()
-  const image = post.coverImage && !post.coverImage.startsWith("data:") ? absoluteUrl(post.coverImage) : undefined
+  const description = post.metaDescription || post.excerpt
+  const cover = coverOf(post)
+  const ogImage = cover ? { url: cover.url, width: cover.width, height: cover.height, alt: cover.alt } : DEFAULT_OG_IMAGE
+  const keywords = postKeywords(post.focusKeyword, post.secondaryKeywords)
 
   return {
     title: brandTitle(title),
-    description: post.metaDescription || post.excerpt,
+    description,
+    ...(keywords.length ? { keywords } : {}),
+    authors: [{ name: "DrillThru", url: SITE_URL }],
     alternates: {
       canonical: `${SITE_URL}/blog/${post.slug}`,
     },
     openGraph: {
       title,
-      description: post.metaDescription || post.excerpt,
+      description,
       type: "article",
       url: `${SITE_URL}/blog/${post.slug}`,
+      siteName: "DrillThru",
+      locale: "en_US",
       publishedTime: post.createdAt.toISOString(),
       modifiedTime: post.updatedAt.toISOString(),
       authors: ["DrillThru"],
-      images: [image ? { url: image } : DEFAULT_OG_IMAGE],
+      ...(keywords.length ? { tags: keywords } : {}),
+      images: [ogImage],
     },
     twitter: {
       card: "summary_large_image",
       title,
-      description: post.metaDescription || post.excerpt,
-      images: [image ?? DEFAULT_OG_IMAGE.url],
+      description,
+      images: [{ url: typeof ogImage.url === "string" ? ogImage.url : String(ogImage.url), alt: ogImage.alt }],
     },
   }
 }
@@ -122,24 +145,44 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   const relatedPosts = await getRelatedPosts(slug)
 
-  // Create JSON-LD structured data
+  // JSON-LD: BlogPosting + BreadcrumbList, plus FAQPage when the post has an FAQ section.
   const postUrl = `${SITE_URL}/blog/${post.slug}`
   const heading = stripBrandSuffix(post.title)
+  const description = post.metaDescription || post.excerpt
+  const cover = coverOf(post)
+  const keywords = postKeywords(post.focusKeyword, post.secondaryKeywords)
+  const faqs = extractFaqs(post.content)
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "BlogPosting",
+        "@id": `${postUrl}#article`,
         headline: heading,
-        description: post.metaDescription || post.excerpt,
+        description,
         url: postUrl,
         mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
         datePublished: post.createdAt.toISOString(),
         dateModified: post.updatedAt.toISOString(),
         inLanguage: "en",
-        ...(post.coverImage && !post.coverImage.startsWith("data:") ? { image: absoluteUrl(post.coverImage) } : {}),
-        author: { "@type": "Organization", name: "DrillThru", url: SITE_URL },
+        wordCount: wordCount(post.content),
+        ...(keywords.length ? { keywords: keywords.join(", ") } : {}),
+        ...(post.focusKeyword ? { about: { "@type": "Thing", name: post.focusKeyword } } : {}),
+        ...(cover
+          ? {
+              image: {
+                "@type": "ImageObject",
+                url: cover.url,
+                width: cover.width,
+                height: cover.height,
+                caption: cover.alt,
+              },
+              thumbnailUrl: cover.url,
+            }
+          : {}),
+        author: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "DrillThru", url: SITE_URL },
         publisher: { "@id": `${SITE_URL}/#organization` },
+        isPartOf: { "@type": "Blog", "@id": `${SITE_URL}/blog#blog`, name: "DrillThru Blog", url: `${SITE_URL}/blog` },
       },
       {
         "@type": "BreadcrumbList",
@@ -149,6 +192,19 @@ export default async function BlogPostPage({ params }: PageProps) {
           { "@type": "ListItem", position: 3, name: heading, item: postUrl },
         ],
       },
+      ...(faqs.length
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${postUrl}#faq`,
+              mainEntity: faqs.map((f) => ({
+                "@type": "Question",
+                name: f.question,
+                acceptedAnswer: { "@type": "Answer", text: f.answer },
+              })),
+            },
+          ]
+        : []),
     ],
   }
 
@@ -183,6 +239,12 @@ export default async function BlogPostPage({ params }: PageProps) {
                 <Calendar className="h-4 w-4" />
                 <time dateTime={post.createdAt.toISOString()}>{formatDate(post.createdAt)}</time>
               </span>
+              <span>
+                By{" "}
+                <Link href="/#about" className="hover:text-foreground">
+                  DrillThru Team
+                </Link>
+              </span>
               {formatDate(post.updatedAt) !== formatDate(post.createdAt) && (
                 <span>
                   Updated <time dateTime={post.updatedAt.toISOString()}>{formatDate(post.updatedAt)}</time>
@@ -206,10 +268,10 @@ export default async function BlogPostPage({ params }: PageProps) {
           </header>
 
           {/* Cover Image */}
-          {post.coverImage && (
-            <div className="mb-12 aspect-[2/1] overflow-hidden rounded-2xl bg-gradient-to-br from-secondary to-card">
-              <img src={mediaSrc("post-cover", post.id, post.coverImage)!} alt={heading} fetchPriority="high" className="h-full w-full object-cover" />
-            </div>
+          {cover && (
+            <figure className="mb-12 aspect-[1200/630] overflow-hidden rounded-2xl bg-gradient-to-br from-secondary to-card">
+              <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+            </figure>
           )}
 
           {/* Article Content */}
