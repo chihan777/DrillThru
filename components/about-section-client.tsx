@@ -89,9 +89,9 @@ export function AboutSectionClient({ settings: dbSettings, values, team }: Props
         {team.length > 0 && (
           <div className="reveal">
             <h3 className="mb-8 text-center text-2xl font-bold">{s.teamHeading}</h3>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex flex-wrap justify-center gap-6">
               {team.map((member, index) => (
-                <div key={member.name} className="reveal group text-center">
+                <div key={member.name} className="reveal group w-full text-center sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
                   <div className="relative mx-auto mb-4 h-32 w-32 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#84cc16]/20 to-accent/20 shadow-lg transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#84cc16]/50 group-hover:shadow-[0_20px_40px_-20px_rgba(132,204,22,0.5)]">
                     <img
                       src={normalizeImageSrc(member.image) ?? "/placeholder-user.jpg"}
