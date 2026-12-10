@@ -4,7 +4,7 @@ import Link from "next/link"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { blogPosts } from "@/lib/db/schema"
-import { eq, and } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { ArrowLeft, Sparkles } from "lucide-react"
 import { PostEditor } from "@/components/post-editor"
 
@@ -12,12 +12,12 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-async function getPost(id: number, userId: string) {
+async function getPost(id: number) {
   try {
     const posts = await db
       .select()
       .from(blogPosts)
-      .where(and(eq(blogPosts.id, id), eq(blogPosts.userId, userId)))
+      .where(eq(blogPosts.id, id))
       .limit(1)
     return posts[0] || null
   } catch (error) {
@@ -48,7 +48,7 @@ export default async function EditPostPage({ params }: PageProps) {
     notFound()
   }
 
-  const post = await getPost(postId, session.user.id)
+  const post = await getPost(postId)
 
   if (!post) {
     notFound()

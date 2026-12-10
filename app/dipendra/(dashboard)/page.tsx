@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { db } from "@/lib/db"
 import { blogPosts } from "@/lib/db/schema"
-import { eq, desc } from "drizzle-orm"
+import { desc } from "drizzle-orm"
 import { Plus, FileText, Eye, EyeOff, Calendar, Sparkles, TrendingUp } from "lucide-react"
 import { AdminPostActions } from "@/components/admin-post-actions"
 
@@ -10,15 +10,15 @@ export const metadata = {
   description: "Manage your blog posts",
 }
 
-async function getUserPosts(userId: string) {
+// All admins share the blog, so list every post (not just the signed-in user's).
+async function getAllPosts() {
   try {
     return await db
       .select()
       .from(blogPosts)
-      .where(eq(blogPosts.userId, userId))
       .orderBy(desc(blogPosts.createdAt))
   } catch (error) {
-    console.error("Failed to fetch user posts:", error)
+    console.error("Failed to fetch posts:", error)
     return []
   }
 }
@@ -36,7 +36,7 @@ export default async function AdminDashboard() {
   const user = await getUserFromSession()
   if (!user) return null
 
-  const posts = await getUserPosts(user.id)
+  const posts = await getAllPosts()
   const publishedCount = posts.filter((p) => p.published).length
   const draftCount = posts.filter((p) => !p.published).length
 

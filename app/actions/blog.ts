@@ -5,7 +5,7 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { blogPosts } from "@/lib/db/schema"
-import { eq, and, desc } from "drizzle-orm"
+import { eq, desc } from "drizzle-orm"
 import { logActivity } from "@/app/actions/audit"
 
 async function getUserId() {
@@ -14,21 +14,21 @@ async function getUserId() {
   return { userId: session.user.id, userName: session.user.name || "Unknown", userEmail: session.user.email || "unknown" }
 }
 
+// Posts are shared by all admins: any signed-in admin can see and edit any post.
 export async function getPosts() {
-  const u = await getUserId()
+  await getUserId()
   return db
     .select()
     .from(blogPosts)
-    .where(eq(blogPosts.userId, u.userId))
     .orderBy(desc(blogPosts.createdAt))
 }
 
 export async function getPost(id: number) {
-  const u = await getUserId()
+  await getUserId()
   const posts = await db
     .select()
     .from(blogPosts)
-    .where(and(eq(blogPosts.id, id), eq(blogPosts.userId, u.userId)))
+    .where(eq(blogPosts.id, id))
     .limit(1)
   return posts[0] || null
 }
@@ -119,7 +119,7 @@ export async function updatePost(id: number, formData: FormData) {
         published,
         updatedAt: new Date(),
       })
-      .where(and(eq(blogPosts.id, id), eq(blogPosts.userId, u.userId)))
+      .where(eq(blogPosts.id, id))
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Updated", target: "Blog Post", details: `Updated post: ${title}` })
 
@@ -142,7 +142,7 @@ export async function deletePost(id: number) {
   try {
     await db
       .delete(blogPosts)
-      .where(and(eq(blogPosts.id, id), eq(blogPosts.userId, u.userId)))
+      .where(eq(blogPosts.id, id))
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: "Deleted", target: "Blog Post", details: `Deleted post #${id}` })
 
@@ -165,7 +165,7 @@ export async function togglePublished(id: number, published: boolean) {
     await db
       .update(blogPosts)
       .set({ published, updatedAt: new Date() })
-      .where(and(eq(blogPosts.id, id), eq(blogPosts.userId, u.userId)))
+      .where(eq(blogPosts.id, id))
 
     await logActivity({ userId: u.userId, userName: u.userName, userEmail: u.userEmail, action: published ? "Published" : "Unpublished", target: "Blog Post", details: `${published ? "Published" : "Unpublished"} post #${id}` })
 
