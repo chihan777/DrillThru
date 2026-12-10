@@ -122,13 +122,14 @@ export function WorkSectionClient({ projects, settings: dbSettings }: Props) {
                     href={normalizeHref(project.link!)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-tilt="6"
                     className={cardClass}
                     aria-label={`View project: ${project.title}`}
                   >
                     {CardInner}
                   </a>
                 ) : (
-                  <div className={cardClass}>{CardInner}</div>
+                  <div data-tilt="6" className={cardClass}>{CardInner}</div>
                 )}
               </div>
             )

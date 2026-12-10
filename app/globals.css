@@ -214,12 +214,14 @@
 /* Noise overlay */
 .noise-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
   pointer-events: none;
-  opacity: 0.03;
+  opacity: 0.05;
+  /* Film grain: jitter the oversized layer in steps (transform only, no repaint). */
+  animation: film-grain 0.9s steps(6) infinite;
   z-index: 1000;
   /* Tile the noise: rasterising feTurbulence once per 200px tile is far cheaper
      than once over the whole viewport (noticeable on low-end phones). */
@@ -507,7 +509,7 @@
 @supports (animation-timeline: scroll()) {
   @keyframes hero-orb-a { to { transform: translateY(50%); } }
   @keyframes hero-orb-b { to { transform: translateY(30%); } }
-  @keyframes hero-fade-out { to { opacity: 0; transform: scale(0.95); } }
+  @keyframes hero-fade-out { to { opacity: 0; transform: translateY(-4%) scale(1.18); } }
   .hero-orb-a, .hero-orb-b {
     animation: linear both;
     animation-timeline: scroll(root);
@@ -526,18 +528,320 @@
    (scroll-driven animation), so it needs no JavaScript and content is never
    hidden: browsers without support just show it immediately. */
 @supports (animation-timeline: view()) {
+  /* 3D flip-up: sections tip back toward the viewer as they enter. */
   @keyframes reveal {
-    from { opacity: 0; transform: translateY(32px); }
+    from { opacity: 0; transform: perspective(1100px) translateY(48px) rotateX(18deg) scale(0.97); }
     to { opacity: 1; transform: none; }
   }
   .reveal {
+    transform-origin: 50% 100%;
     animation: reveal linear both;
     animation-timeline: view();
     animation-range: entry 0% entry 40%;
   }
 }
 
+/* ── 3D tilt cards (driven by components/tilt-3d.tsx) ──
+   [data-tilt] rotates toward the pointer with a soft lime glare. Without the
+   script (touch, reduced motion) the vars stay unset and the card is flat. */
+[data-tilt] {
+  transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition:
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 0.3s ease, scale 0.3s ease,
+    border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+}
+[data-tilt].is-tilting {
+  transition-duration: 0.12s, 0.3s, 0.3s, 0.3s, 0.3s, 0.3s;
+}
+[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--tilt-gx, 50%) var(--tilt-gy, 50%), rgb(190 242 100 / 0.16), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+[data-tilt].is-tilting::after { opacity: 1; }
+
+/* ── Hero 3D scene: perspective grid floor + spinning wireframe cubes ──
+   Pure CSS transforms (GPU-composited, no WebGL); decorative and aria-hidden.
+   [data-tilt-scene] on the hero feeds --scene-x/--scene-y so it follows the mouse. */
+.hero-floor {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 48%;
+  perspective: 420px;
+  perspective-origin: 50% 0%;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 45%);
+}
+.hero-floor-plane {
+  position: absolute;
+  inset: 0 -50% -60% -50%;
+  transform: rotateX(68deg);
+  transform-origin: 50% 0%;
+  background-image:
+    linear-gradient(rgb(132 204 22 / 0.28) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(132 204 22 / 0.28) 1px, transparent 1px);
+  background-size: 64px 64px;
+  animation: hero-floor 3.2s linear infinite;
+}
+@keyframes hero-floor { to { background-position: 0 64px; } }
+
+.hero-3d {
+  --s: 64px;
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  perspective: 800px;
+  pointer-events: none;
+}
+.hero-3d-a { right: 5%; top: 18%; }
+.hero-3d-b { --s: 48px; left: 5%; bottom: 30%; }
+/* Phones: the hero text fills the width, so only the grid floor is shown. */
+@media (max-width: 767px) { .hero-3d { display: none; } }
+@media (min-width: 1024px) {
+  .hero-3d-a { --s: 96px; right: 7%; top: 22%; }
+  .hero-3d-b { --s: 64px; left: 6%; bottom: 26%; }
+}
+.hero-3d-rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform:
+    translate3d(calc(var(--scene-x, 0) * -24px), calc(var(--scene-y, 0) * -18px), 0)
+    rotateX(calc(var(--scene-y, 0) * -20deg))
+    rotateY(calc(var(--scene-x, 0) * 28deg));
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-3d-b .hero-3d-rig {
+  transform:
+    translate3d(calc(var(--scene-x, 0) * 18px), calc(var(--scene-y, 0) * 14px), 0)
+    rotateX(calc(var(--scene-y, 0) * 16deg))
+    rotateY(calc(var(--scene-x, 0) * -22deg));
+}
+.hero-cube {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: hero-cube 16s linear infinite;
+}
+.hero-3d-b .hero-cube { animation-duration: 22s; animation-direction: reverse; }
+.hero-cube > span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(163 230 53 / 0.55);
+  background: linear-gradient(135deg, rgb(132 204 22 / 0.16), rgb(132 204 22 / 0.02));
+  box-shadow: inset 0 0 18px rgb(132 204 22 / 0.25), 0 0 14px rgb(132 204 22 / 0.12);
+}
+.hero-cube > span:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); }
+.hero-cube > span:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.hero-cube > span:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.hero-cube > span:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.hero-cube > span:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
+.hero-cube > span:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+@keyframes hero-cube {
+  from { transform: rotateX(-24deg) rotateY(0deg) rotateZ(8deg); }
+  to { transform: rotateX(-24deg) rotateY(360deg) rotateZ(8deg); }
+}
+.hero-ring {
+  position: absolute;
+  inset: calc(var(--s) * -0.55);
+  border-radius: 9999px;
+  border: 1px solid rgb(163 230 53 / 0.35);
+  transform-style: preserve-3d;
+}
+.hero-ring::before {
+  /* a small "satellite" riding the ring */
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #a3e635;
+  box-shadow: 0 0 12px #84cc16;
+}
+.hero-ring-1 { animation: hero-ring-1 9s linear infinite; }
+.hero-ring-2 { inset: calc(var(--s) * -0.85); border-color: rgb(163 230 53 / 0.18); animation: hero-ring-2 14s linear infinite; }
+@keyframes hero-ring-1 {
+  from { transform: rotateX(72deg) rotateZ(0deg); }
+  to { transform: rotateX(72deg) rotateZ(360deg); }
+}
+@keyframes hero-ring-2 {
+  from { transform: rotateY(64deg) rotateX(20deg) rotateZ(0deg); }
+  to { transform: rotateY(64deg) rotateX(20deg) rotateZ(-360deg); }
+}
+
+/* ══ Cinematic layer: makes the homepage feel like watching a film ══
+   Everything is CSS (transform/opacity, scroll-driven where supported), so
+   it adds no JavaScript and the LCP headline still paints in the first frame. */
+@keyframes film-grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-6%, 4%); }
+  40% { transform: translate(4%, -8%); }
+  60% { transform: translate(-8%, -2%); }
+  80% { transform: translate(6%, 6%); }
+  100% { transform: translate(-2%, 8%); }
+}
+
+/* Opening letterbox bars part after the first beat. */
+.letterbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 14svh;
+  background: #000;
+  pointer-events: none;
+}
+.letterbox-top { top: 0; animation: letterbox-top 1.1s cubic-bezier(0.76, 0, 0.24, 1) 0.7s both; box-shadow: 0 1px 0 rgb(132 204 22 / 0.35); }
+.letterbox-bottom { bottom: 0; animation: letterbox-bottom 1.1s cubic-bezier(0.76, 0, 0.24, 1) 0.7s both; box-shadow: 0 -1px 0 rgb(132 204 22 / 0.35); }
+@keyframes letterbox-top { to { transform: translateY(-101%); } }
+@keyframes letterbox-bottom { to { transform: translateY(101%); } }
+
+/* Focus pull: the headline racks from soft to sharp. Painted from frame one
+   (blur, not opacity), so it still counts for LCP immediately. */
+.hero-focus { animation: hero-focus 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
+@keyframes hero-focus {
+  from { filter: blur(14px); transform: scale(1.08); }
+  to { filter: none; transform: none; }
+}
+
+/* Anamorphic lens flare: the horizontal streak of a cinema lens. */
+.hero-flare {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 38%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(56 189 248 / 0.0) 10%, rgb(163 230 53 / 0.75) 50%, rgb(56 189 248 / 0.0) 90%, transparent);
+  box-shadow: 0 0 22px 4px rgb(132 204 22 / 0.35), 0 0 80px 18px rgb(132 204 22 / 0.12);
+  filter: blur(0.5px);
+  animation: hero-flare 6s ease-in-out 1.2s infinite both;
+}
+@keyframes hero-flare {
+  0%, 100% { opacity: 0.25; transform: scaleX(0.6); }
+  50% { opacity: 0.9; transform: scaleX(1); }
+}
+
+/* Light sweep: a soft beam passes across the frame every few seconds. */
+.hero-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero-sweep::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 28%;
+  left: 0;
+  background: linear-gradient(100deg, transparent, rgb(190 242 100 / 0.07) 45%, rgb(255 255 255 / 0.06) 50%, rgb(190 242 100 / 0.07) 55%, transparent);
+  transform: translateX(-120%) skewX(-12deg);
+  animation: hero-sweep 9s ease-in-out 1.8s infinite;
+}
+@keyframes hero-sweep {
+  0% { transform: translateX(-120%) skewX(-12deg); }
+  45%, 100% { transform: translateX(420%) skewX(-12deg); }
+}
+
+/* Vignette: darker frame edges, like a projected image. */
+.cine-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55) 100%);
+}
+
+/* Video playhead: a lime progress bar + scrubber dot that follow the scroll. */
+.cine-playhead {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 61;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(132 204 22 / 0.2), #84cc16);
+  transform: translateX(-100%);
+}
+.cine-playhead::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #a3e635;
+  box-shadow: 0 0 12px #84cc16;
+}
+
+@supports (animation-timeline: scroll()) {
+  .cine-playhead {
+    animation: cine-playhead linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes cine-playhead { to { transform: none; } }
+}
+
+@supports (animation-timeline: view()) {
+  /* Camera moves between scenes: each section dollies in out of the dark
+     as it arrives and drifts back into the dark as it leaves. */
+  main > section:not(.hero) {
+    transform-origin: 50% 30%;
+    animation: scene-in linear both, scene-out linear both;
+    animation-timeline: view(), view();
+    animation-range: entry 0% entry 85%, exit 45% exit 100%;
+  }
+  @keyframes scene-in {
+    from { opacity: 0.1; transform: perspective(1400px) translateZ(-260px) rotateX(10deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes scene-out {
+    to { opacity: 0.2; transform: perspective(1400px) translateZ(-180px) rotateX(-6deg); }
+  }
+
+  /* Title cards: section headings rise out of a mask, like opening credits. */
+  main > section:not(.hero) h2 {
+    animation: title-card linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 35%;
+  }
+  @keyframes title-card {
+    from { clip-path: inset(0 0 100% 0); transform: translateY(45%); }
+    to { clip-path: inset(-20% -5% -20% -5%); transform: none; }
+  }
+
+  /* Ken Burns: project shots slowly push in as they cross the screen. */
+  #work img {
+    animation: ken-burns linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+  @keyframes ken-burns {
+    from { transform: scale(1.14) translateY(-3%); }
+    to { transform: scale(1) translateY(2%); }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-rise, .hero-slide, .hero-bob,
-  .hero-orb-a, .hero-orb-b, .hero-content, .reveal { animation: none !important; }
+  .hero-orb-a, .hero-orb-b, .hero-content, .reveal,
+  .hero-floor-plane, .hero-cube, .hero-ring,
+  .noise-overlay, .hero-focus, .hero-flare, .hero-sweep::before,
+  main > section, main > section h2, #work img { animation: none !important; }
+  [data-tilt], .hero-3d-rig { transform: none !important; }
+  .letterbox, .hero-sweep { display: none; }
 }

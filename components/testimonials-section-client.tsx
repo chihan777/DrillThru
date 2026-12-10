@@ -71,7 +71,7 @@ export function TestimonialsSectionClient({ testimonials: items, settings: dbSet
           <Quote className="absolute -top-5 left-2 h-16 w-16 fill-[#84cc16]/10 text-[#84cc16]/25" />
 
           {/* Testimonial Content */}
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-8 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_20px_50px_-25px_rgba(0,0,0,0.7)] md:p-12">
+          <div data-tilt="3" className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-8 shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset,0_20px_50px_-25px_rgba(0,0,0,0.7)] md:p-12">
             <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#84cc16]/10 blur-3xl" />
             <div key={activeIndex} className="animate-in fade-in slide-in-from-right-8 duration-300">
               {/* Stars */}

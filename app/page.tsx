@@ -38,6 +38,9 @@ export default function HomePage() {
       <Footer />
       {/* Noise Overlay */}
       <div className="noise-overlay" />
+      {/* Cinematic frame: vignette + a video-style playhead tied to scroll */}
+      <div aria-hidden className="cine-vignette" />
+      <div aria-hidden className="cine-playhead" />
     </>
   )
 }

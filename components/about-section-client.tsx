@@ -73,12 +73,14 @@ export function AboutSectionClient({ settings: dbSettings, values, team }: Props
             {values.map((value, index) => {
               const Icon = ICON_MAP[value.icon] || Target
               return (
-                <div key={value.title} className="reveal group rounded-xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#84cc16]/40 hover:shadow-[0_15px_35px_-20px_rgba(132,204,22,0.4)]">
+                <div key={value.title} className="reveal">
+                <div data-tilt="10" className="group relative h-full rounded-xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#84cc16]/40 hover:shadow-[0_15px_35px_-20px_rgba(132,204,22,0.4)]">
                   <div className="mb-3 inline-flex rounded-lg border border-[#84cc16]/20 bg-[#84cc16]/10 p-2.5 transition-transform duration-300 group-hover:scale-110">
                     <Icon className="h-5 w-5 text-[#84cc16]" />
                   </div>
                   <h4 className="mb-1 font-semibold">{value.title}</h4>
                   <p className="text-xs leading-relaxed text-muted-foreground">{value.description}</p>
+                </div>
                 </div>
               )
             })}
@@ -92,7 +94,7 @@ export function AboutSectionClient({ settings: dbSettings, values, team }: Props
             <div className="flex flex-wrap justify-center gap-6">
               {team.map((member, index) => (
                 <div key={member.name} className="reveal group w-full text-center sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
-                  <div className="relative mx-auto mb-4 h-32 w-32 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#84cc16]/20 to-accent/20 shadow-lg transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#84cc16]/50 group-hover:shadow-[0_20px_40px_-20px_rgba(132,204,22,0.5)]">
+                  <div data-tilt="16" className="relative mx-auto mb-4 h-32 w-32 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#84cc16]/20 to-accent/20 shadow-lg transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#84cc16]/50 group-hover:shadow-[0_20px_40px_-20px_rgba(132,204,22,0.5)]">
                     <img
                       src={normalizeImageSrc(member.image) ?? "/placeholder-user.jpg"}
                       alt={member.name}

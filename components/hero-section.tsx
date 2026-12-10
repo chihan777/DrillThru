@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button"
 
 // Server component: the entrance and scroll-parallax effects are pure CSS
 // (`.hero-*` in globals.css), so the LCP headline is in the first paint instead
-// of waiting for JavaScript to hydrate.
+// of waiting for JavaScript to hydrate. The 3D cubes and grid floor are CSS
+// transforms too; `data-tilt-scene` only lets components/tilt-3d.tsx tilt them
+// toward the mouse once hydrated.
 export function HeroSection() {
   return (
-    <section className="hero relative min-h-svh overflow-hidden bg-background">
+    <section data-tilt-scene className="hero relative min-h-svh overflow-hidden bg-background">
       {/* Animated Grid Background */}
       <div className="absolute inset-0 grid-pattern opacity-40" />
 
@@ -21,6 +23,26 @@ export function HeroSection() {
         className="hero-orb-b absolute -bottom-40 -left-40 h-[500px] w-[500px] rounded-full bg-[#a3e635]/15 blur-[100px]"
       />
 
+      {/* Cinematic layer: anamorphic lens flare + a light sweep that crosses the frame */}
+      <div aria-hidden className="hero-flare" />
+      <div aria-hidden className="hero-sweep" />
+
+      {/* 3D scene: perspective grid floor + spinning wireframe cubes (CSS only, decorative) */}
+      <div aria-hidden className="hero-floor">
+        <div className="hero-floor-plane" />
+      </div>
+      {(["hero-3d-a", "hero-3d-b"] as const).map((pos) => (
+        <div key={pos} aria-hidden className={`hero-3d ${pos} opacity-70`}>
+          <div className="hero-3d-rig">
+            <div className="hero-ring hero-ring-1" />
+            <div className="hero-ring hero-ring-2" />
+            <div className="hero-cube">
+              <span /><span /><span /><span /><span /><span />
+            </div>
+          </div>
+        </div>
+      ))}
+
       {/* Content */}
       <div className="hero-content relative z-10 mx-auto flex min-h-svh max-w-7xl flex-col items-center justify-center px-5 pt-24 pb-16 text-center sm:px-6 sm:pt-20">
         {/* Badge */}
@@ -33,7 +55,7 @@ export function HeroSection() {
         </div>
 
         {/* Main Headline — LCP element: transform-only entrance so it counts as painted immediately */}
-        <h1 className="hero-slide max-w-5xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
+        <h1 className="hero-focus max-w-5xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
           Web design &amp; development that{" "}
           <span className="gradient-text">drills through</span>{" "}
           the competition
@@ -89,6 +111,10 @@ export function HeroSection() {
           ))}
         </div>
       </div>
+
+      {/* Opening letterbox: black bars that part like a film's first frame */}
+      <div aria-hidden className="letterbox letterbox-top" />
+      <div aria-hidden className="letterbox letterbox-bottom" />
 
       {/* Scroll Indicator */}
       <div

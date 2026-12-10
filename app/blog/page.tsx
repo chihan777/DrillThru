@@ -124,6 +124,7 @@ export default async function BlogPage() {
               <Link
                 key={post.id}
                 href={`/blog/${post.slug}`}
+                data-tilt="6"
                 className="group relative overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-[#84cc16]/50 hover:shadow-lg hover:shadow-[#84cc16]/5"
               >
                 {/* Cover Image */}

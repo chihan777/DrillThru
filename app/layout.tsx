@@ -9,6 +9,7 @@ import { db } from '@/lib/db'
 import { aboutTeam } from '@/lib/db/schema'
 import { asc } from 'drizzle-orm'
 import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/seo'
+import { Tilt3D } from '@/components/tilt-3d'
 import './globals.css'
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -209,6 +210,7 @@ export default async function RootLayout({
         />
         {children}
         <WhatsAppFloat />
+        <Tilt3D />
         <QuickContact />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
